@@ -2118,6 +2118,8 @@ tr.dc-todo td:first-child { box-shadow: inset 3px 0 0 var(--warn) }
 .v-plan .pl-dc.no { color: var(--bad) }
 .v-plan .pl-ar-cut { padding-left: 31px; font-size: 11.5px; line-height: 1.3 }
 .v-plan .pl-dc.cut { color: var(--info); white-space: normal }
+.v-plan .pl-dc.bk { color: var(--warn) }
+.v-plan .pl-ar-cut .pl-sep { color: var(--muted); margin: 0 6px }
 @media (max-width: 700px) {
   .dc-tbl, .dc-tbl tbody { display: block }
   .dc-tbl thead { display: none }
@@ -5898,7 +5900,10 @@ function planAtt() {
 // heures envoyées par le bot de clocking Discord
 const attHm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
 // coupure notée sur Discord : début → retour, ou en cours
-const attCut = a => a.status === 'coupure' && a.cutAt ? `<div class="pl-ar-cut"><span class="pl-dc cut" title="Coupure notée sur Discord">${IC.clock}${a.cutEnd ? `Coupure ${attHm(a.cutAt)} → ${attHm(a.cutEnd)}` : `En coupure depuis ${attHm(a.cutAt)}`}</span></div>` : '';
+// backup noté sur Discord : coupure de courant, mais il continue sur batterie ou générateur (jusqu'à bkUntil, son estimation)
+const attBk = a => a.bkAt ? `<span class="pl-dc cut bk" title="Backup noté sur Discord : il continue sur batterie ou générateur">${IC.clock}${a.bkEnd ? `Backup ${attHm(a.bkAt)} → ${attHm(a.bkEnd)}` : `Sur backup depuis ${attHm(a.bkAt)}${a.bkUntil ? `, tient jusqu'à ~${attHm(a.bkUntil)}` : ''}`}</span>` : '';
+const attCut = a => { const c = a.status === 'coupure' && a.cutAt ? `<span class="pl-dc cut" title="Coupure notée sur Discord">${IC.clock}${a.cutEnd ? `Coupure ${attHm(a.cutAt)} → ${attHm(a.cutEnd)}` : `En coupure depuis ${attHm(a.cutAt)}`}</span>` : '';
+  const b = attBk(a); return b || c ? `<div class="pl-ar-cut">${[b, c].filter(Boolean).join('<span class="pl-sep">·</span>')}</div>` : ''; };
 const attClock = a => a.in ? `<span class="pl-dc" title="Clock in Discord">${IC.clock}Discord ${attHm(a.in)}${a.out ? ' → ' + attHm(a.out) : ''}</span>` : a.auto && a.status === 'absent' ? `<span class="pl-dc no" title="Posé par le bot Discord">${IC.clock}Pas de clock in Discord</span>` : '';
 // box du chatteur sur ce shift (une étiquette par modèle) ; un clic ouvre la grille de box, comme dans Planning › Jour
 const attBoxes = (s, d) => { const ms = [...new Set((s.accts || []).map(k => splitAcct(k).modelId))].map(mid => [mid, boxList(boxOf(d, s.slot, s.chatterId, mid))]).filter(([, b]) => b.length || S.canWrite);
