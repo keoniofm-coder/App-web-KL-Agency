@@ -2401,6 +2401,35 @@ tr.dc-todo td:first-child { box-shadow: inset 3px 0 0 var(--warn) }
 .v-pay .pay-prt .pay-pv { color: var(--good) }
 .v-pay .pay-prt .pay-date b { font-size: 14px }
 .v-pay .pay-pr.out { opacity: .55 }
+/* v75 : Tableau de bord › Par fans */
+.v-dash .fan-who { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.v-dash .fan-who .av { flex: none }
+.v-dash .fan-who > div { min-width: 0 }
+.v-dash .fan-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.v-dash .fan-who small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 11.5px }
+.v-dash .fan-u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px }
+.v-dash .fan-ch { display: flex; flex-wrap: wrap; gap: 4px }
+.v-dash .fan-ch .pill b { font-weight: 800; color: var(--fg) }
+.v-dash .hist-rt.fans td.n { white-space: nowrap }
+.v-dash .fan-last { color: var(--muted); font-size: 12.5px }
+.v-dash .fan-more { display: flex; justify-content: center; margin-top: 12px }
+.v-dash .fan-src { margin: -4px 0 14px }
+.v-dash .fan-card .card-head, .v-dash .fan-card .fan-src { padding-right: 92px }
+@media (max-width: 760px) {
+  .v-dash .hist-rt.fans tr > td[data-l] { flex-basis: calc((100% - 48px) / 5) }
+  .v-dash .hist-rt.fans td.hr-who { flex-basis: calc(100% - 160px) }
+  .v-dash .hist-rt.fans td.hr-pt::before { content: 'Vendu par' }
+  .v-dash .hist-rt.fans td.hr-pt { flex-basis: 100% }
+  .v-dash .fan-u { max-width: 120px }
+  .v-dash .fan-last { white-space: nowrap }
+  .v-dash .fan-last .muted { display: none }
+  .v-dash .fan-card .card-head, .v-dash .fan-card .fan-src { padding-right: 0 }
+  .v-dash .fan-card .card-head > div:first-child { padding-right: 56px }
+  .v-dash .fan-card .dash-sort { width: 100%; margin-top: 10px }
+  .v-dash .fan-card .dash-sort .dash-lbl { display: none }
+  .v-dash .fan-card .dash-sort .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100% }
+  .v-dash .fan-card .dash-sort .seg button { padding: 6px 2px; font-size: 12px; text-align: center }
+}
 /* v74 : primes du mois dans Paies, chatteur par chatteur */
 .v-pay .pay-pgr .pay-pv { color: var(--good) }
 .v-pay .pay-pgr .pay-pf .good { color: var(--good) }
@@ -6693,8 +6722,9 @@ function viewDash0() {
   const inProg = done.length > 0 && done.length < days.length;
   const prog = inProg ? `<div class="dash-prog" title="Jours écoulés sur la période"><span class="dash-prog-t"><b>Jour ${done.length}</b> sur ${days.length}</span><span class="dash-prog-b"><i style="width:${done.length / days.length * 100}%"></i></span></div>` : '';
   const cmpTxt = D._hasPrev ? `<span class="dash-cmp">Comparé ${prev[0] === prev[1] ? 'au ' + dShort(prev[0]) : 'du ' + dShort(prev[0]) + ' au ' + dShort(prev[1])}${cut ? ', jours terminés' : inProg ? ', même nombre de jours' : ''}</span>` : `<span class="dash-cmp">${days[0] > td ? 'Période à venir' : 'Aucune donnée avant cette période pour comparer'}</span>`;
-  let h = `<div class="subnav dash-subnav"><div class="dash-subl">${seg('dview', D.view, [['general', 'Général'], ['chatters', '<span class="dv-lg">Par chatteur</span><span class="dv-sm">Chatteurs</span>'], ['platforms', '<span class="dv-lg">Par plateforme</span><span class="dv-sm">Plateformes</span>'], ['tg', 'Telegram']])}${mselHtml('dashM', dashModelsSel())}</div><div class="dash-subr">${cmpTxt}${prog}</div></div>`;
+  let h = `<div class="subnav dash-subnav"><div class="dash-subl">${seg('dview', D.view, [['general', 'Général'], ['chatters', '<span class="dv-lg">Par chatteur</span><span class="dv-sm">Chatteurs</span>'], ['platforms', '<span class="dv-lg">Par plateforme</span><span class="dv-sm">Plateformes</span>'], ['fans', '<span class="dv-lg">Par fans</span><span class="dv-sm">Fans</span>'], ['tg', 'Telegram']])}${mselHtml('dashM', dashModelsSel())}</div><div class="dash-subr">${cmpTxt}${prog}</div></div>`;
   if (D.view === 'tg') { $('#view').innerHTML = h + dashTg(); return; }
+  if (D.view === 'fans') { $('#view').innerHTML = h + dashFans(); return; }
   h += tiles([
     tile('CA net', fmt0(t.net), D._hasPrev ? `${dd(tc.net, pt.net)} ${vs}` : `<span class="dash-vs">après ${fmt0(t.gross - t.net)} de frais</span>`, { hl: true, icon: 'money', spark: dashSpark(sp(a => a.net), 'var(--accent-fg)') }),
     tile('CA brut', fmt0(t.gross), `${dd(tc.gross, pt.gross)} <span class="dash-vs">frais ${fmt0(t.gross - t.net)}</span>`, { c: 'var(--s1)', icon: 'layers', spark: dashSpark(sp(a => a.gross), 'var(--s1)') }),
@@ -6712,6 +6742,94 @@ function viewDash0() {
 HOOK.seg.dashSort = v => { S.dash.sort = v; };
 HOOK.seg.teamBy = v => { S.teamBy = v; try { localStorage.setItem('kl_teamby', v); } catch (e) {} };
 HOOK.act.dashHl = el => { S.dash.hp = S.dash.hp === el.dataset.v ? '' : el.dataset.v; render(); };
+
+/* ---- Tableau de bord › Par fans : fans Telegram qui ont payé (wyfans/<jour>, écrit par le bot avec les ventes Wysper) ---- */
+// f["<compte>|<id du fan>"] = [brut €, achats, dernier achat (ms), modèle, { chatteur: brut € }, nom, @username]
+function wyFansSub(from) {
+  if (!from) return;
+  if (subs.wyfans && S.wyfFrom && S.wyfFrom <= from) return;
+  S.wyfFrom = from; S.loaded.wyfans = false;
+  subColl('wyfans', 'wyfans', c => c.where('date', '>=', from));
+}
+function fansAgg(days) {
+  const out = {};
+  for (const d of days) {
+    const f = S.wyfans?.[d]?.f; if (!f) continue;
+    for (const [k, x] of Object.entries(f)) {
+      if (!Array.isArray(x) || (ENT_M && !ENT_M.has(x[3]))) continue;
+      const o = out[k] ||= { k, a: 0, n: 0, days: 0, last: 0, m: '', ch: {}, name: '', u: '' };
+      o.a += num(x[0]); o.n += num(x[1]); o.days++; o.last = Math.max(o.last, num(x[2]));
+      o.m ||= x[3] || '';
+      for (const [c, v] of Object.entries(x[4] || {})) o.ch[c] = (o.ch[c] || 0) + num(v);
+      if (x[5]) o.name = x[5]; if (x[6]) o.u = x[6];
+    }
+  }
+  return Object.values(out).map(o => ({ ...o, a: Math.round(o.a * 100) / 100 })).sort((a, b) => b.a - a.a || b.n - a.n || b.last - a.last);
+}
+const fanName = o => o.name || (o.u ? '@' + o.u : 'Fan ' + String(o.k.split('|')[1] || '').slice(-4));
+const fanColor = k => { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CHATTER_COLORS[h % CHATTER_COLORS.length]; };
+const fanIni = o => o.name ? initials(o.name) : o.u ? o.u.slice(0, 2).toUpperCase() : '#';
+const fanLast = ms => { if (!ms) return '–'; const d = new Date(ms); const day = d.toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
+  return `${day === today() ? "Aujourd'hui" : esc(d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).replace('.', ''))} <span class="muted">${esc(wyHm(ms))}</span>`; };
+const fanAvg = o => o.n ? o.a / o.n : 0;
+const fanE = v => fmtC(v, 'EUR', v < 100 && v % 1 ? 2 : 0);
+function dashFans() {
+  const D = S.dash, td = today();
+  const pr = D._prevR; wyFansSub([D.from, pr ? pr[0] : D.from].sort()[0]);
+  if (!S.loaded.wyfans) return `<div class="card empty wy-load"><h3>Chargement des fans…</h3></div>`;
+  const all = daysIn(D.from, D.to), days = all.filter(d => d <= td), start = wyFrom();
+  const L = fansAgg(days);
+  const src = `Fans Telegram (Wysper) qui ont payé : PPV au prix du média comme le CA brut, remboursés et litiges exclus${ENT_M ? ', modèles choisies seulement' : ''}. OnlyFans, Uncove et Twizz ne donnent pas le détail par fan.${start && D.from < start ? ` Chiffres à partir du ${esc(dShort(start).replace(/\.$/, ''))}.` : ''}`;
+  if (!L.length) {
+    const none = !Object.keys(S.wyfans || {}).length;
+    return `<div class="card empty"><h3>${all[0] > td ? "Cette période n'a pas encore commencé" : start && D.to < start ? `Pas de chiffres par fan avant le ${esc(dShort(start).replace(/\.$/, ''))}` : none ? 'Le classement des fans arrive avec la mise à jour du bot' : 'Aucun achat de fan sur cette période'}</h3><p>${none ? 'Dès que le bot est à jour, il reprend toutes les ventes Wysper depuis le début, fan par fan, puis les suit en direct.' : esc(src.replace(/<[^>]+>/g, ''))}</p></div>`;
+  }
+  // comparaison : jours terminés contre la période précédente (même nombre de jours), comme les autres onglets
+  const cut = td > D.from && td <= D.to, fin = cut ? days.filter(d => d < td) : days;
+  const C = cut ? fansAgg(fin) : L, pd = pr ? daysIn(pr[0], pr[1]) : [], P = pd.length && (!start || pd[0] >= start) ? fansAgg(pd) : null;
+  const okP = !!(P && P.length && fin.length);
+  const tot = l => l.reduce((a, o) => a + o.a, 0), buys = l => l.reduce((a, o) => a + o.n, 0);
+  const T = tot(L), N = buys(L), top10 = tot(L.slice(0, 10));
+  const vs = okP ? `<span class="dash-vs">vs ${D.from === D.to ? esc(fd(pr[0], { weekday: 'short', day: 'numeric' })) : 'période préc.'}</span>` : '';
+  const sp = (f, c) => dashSpark(all.map(d => d <= td ? f(fansAgg([d])) : null), c);
+  let h = tiles([
+    tile('Fans qui ont payé', wyN(L.length), `${okP ? dlt(C.length, P.length) + ' ' + vs : ''} <span class="dash-vs">${wyN(N)} achat${plS(N)}</span>`, { c: 'var(--s1)', icon: 'users', spark: sp(l => l.length, 'var(--s1)') }),
+    tile('Dépensé par les fans', fmt0(T), `${okP ? dlt(tot(C), tot(P)) + ' ' + vs : ''} <span class="dash-vs">top 10 : ${T ? pct(top10 / T * 100) : '–'} du total</span>`, { hl: true, icon: 'money', spark: sp(tot, 'var(--accent-fg)') }),
+    tile('Panier moyen', N ? fanE(T / N) : '–', `${okP && buys(C) && buys(P) ? dlt(tot(C) / buys(C), tot(P) / buys(P)) + ' ' + vs : ''} <span class="dash-vs">${fanE(T / L.length)} par fan</span>`, { c: 'var(--s4)', icon: 'layers' })
+  ], 3).replace('class="tiles"', 'class="tiles t3"');
+  // rang de la période précédente
+  const pos = P ? Object.fromEntries(P.map((o, i) => [o.k, i])) : {};
+  const mv = (k, i) => { if (!okP) return ''; const p = pos[k]; if (p === undefined) return '<span class="hist-mv new">Nouveau</span>'; if (p > i) return `<span class="hist-mv up" title="Gagne ${p - i} place${p - i > 1 ? 's' : ''}">▲ ${p - i}</span>`; if (p < i) return `<span class="hist-mv down" title="Perd ${i - p} place${i - p > 1 ? 's' : ''}">▼ ${i - p}</span>`; return '<span class="hist-mv flat" title="Même place">=</span>'; };
+  const rk = Object.fromEntries(L.map((o, i) => [o.k, i]));
+  const model = o => o.m && S.models[o.m] ? `<span class="hist-m"><i style="background:${modelColor(o.m)}"></i>${esc(mName(o.m))}</span>` : '';
+  const sub = o => [o.name && o.u ? `<span class="fan-u">@${esc(o.u)}</span>` : '', model(o)].filter(Boolean).join('');
+  const chs = o => { const l = Object.entries(o.ch).sort((a, b) => b[1] - a[1]), t = l.reduce((a, x) => a + x[1], 0) || 1;
+    return l.slice(0, 2).map(([c, v]) => `<span class="pill mute" title="${esc(fanE(v))}">${c && S.chatters[c] ? esc(cName(c)) : 'Pas relié'}${l.length > 1 ? ` <b>${Math.round(v / t * 100)} %</b>` : ''}</span>`).join('') + (l.length > 2 ? `<span class="pill mute">+${l.length - 2}</span>` : ''); };
+  // podium : les 3 qui ont le plus dépensé
+  const pod = L.slice(0, 3).map((o, i) => ({ o, i })), order = pod.length === 3 ? [pod[1], pod[0], pod[2]] : pod.length === 2 ? [pod[1], pod[0]] : pod;
+  let c = `<div class="hist-podium n${pod.length}">${order.map(({ o, i }) => `<div class="hist-pod p${i + 1}">
+      <div class="hist-pod-who"><span class="hist-av" style="background:${fanColor(o.k)}">${esc(fanIni(o))}<em aria-label="${i + 1}${i ? 'e' : 'er'}">${i + 1}</em></span>
+        <b title="${esc(fanName(o))}">${esc(fanName(o))}</b><span class="hist-pod-v">${fmt0(o.a)}</span>
+        ${okP && mv(o.k, i) ? `<span class="hist-pod-d">${mv(o.k, i)}</span>` : ''}
+        <small>${o.n} achat${plS(o.n)} · ${fanE(fanAvg(o))} / achat</small></div>
+      <div class="hist-pod-base"><span>${i + 1}</span></div></div>`).join('')}</div>`;
+  D.fanSort ||= 'a';
+  const key = { a: o => o.a, n: o => o.n, avg: fanAvg }[D.fanSort] || (o => o.a);
+  const rows = D.fanSort === 'a' ? L : [...L].sort((x, y) => key(y) - key(x) || y.a - x.a);
+  const lim = D.fanAll ? rows.length : 25, max = L[0].a || 1;
+  c += `<div class="tbl-wrap"><table class="hist-rt fans"><thead><tr><th>#</th><th>Fan</th><th>Dépensé</th><th class="n">Achats</th><th class="n">Panier moyen</th><th class="n">Jours</th><th class="n">Dernier achat</th>${okP ? '<th class="n">Rang</th>' : ''}<th>Vendu par</th></tr></thead><tbody>
+    ${rows.slice(0, lim).map((o, j) => { const i = rk[o.k]; return `<tr class="${j < 3 ? 'top' : ''}"><td class="hr-rk"><span class="hist-rk ${j < 3 ? 'm' + (j + 1) : ''}">${j + 1}</span></td>
+      <td class="hr-who"><div class="fan-who"><span class="av" style="background:${fanColor(o.k)}">${esc(fanIni(o))}</span><div><b title="${esc(fanName(o))}">${esc(fanName(o))}</b>${sub(o) ? `<small>${sub(o)}</small>` : ''}</div></div></td>
+      <td class="hr-ca"><div class="hist-cab"><b>${fmt0(o.a)}</b><span class="hist-tr"><span style="width:${(o.a / max * 100).toFixed(1)}%;background:${fanColor(o.k)}"></span></span></div></td>
+      <td class="n" data-l="Achats">${o.n}</td><td class="n" data-l="Panier">${fanE(fanAvg(o))}</td><td class="n" data-l="Jours">${o.days}</td><td class="n fan-last" data-l="Dernier">${fanLast(o.last)}</td>${okP ? `<td class="n hr-mv" data-l="Rang">${mv(o.k, i)}</td>` : ''}<td class="hr-pt"><div class="fan-ch">${chs(o)}</div></td></tr>`; }).join('')}
+  </tbody></table></div>`;
+  if (rows.length > 25) c += `<div class="fan-more"><button class="btn sm" type="button" data-act="fansMore">${D.fanAll ? 'Voir seulement le top 25' : `Voir les ${rows.length} fans`}</button></div>`;
+  h += `<div class="card dash-rank-card fan-card">${secHead('Top fans', `${wyN(L.length)} fan${plS(L.length)} qui ${L.length > 1 ? 'ont' : 'a'} payé sur la période.`, `<div class="dash-sort"><span class="dash-lbl">Trier par</span>${seg('fanSort', D.fanSort, [['a', 'Dépensé'], ['n', 'Achats'], ['avg', 'Panier moyen']])}</div>`)}
+    <p class="hint fan-src">${src}</p>${c}</div>`;
+  return h;
+}
+HOOK.seg.fanSort = v => { S.dash.fanSort = v; };
+HOOK.act.fansMore = () => { S.dash.fanAll = !S.dash.fanAll; render(); };
 
 /* ---- Tableau de bord › Telegram : chiffres Wysper relevés par le bot toutes les 15 min (wystats/<jour de Paris>) ---- */
 // h : [heure, compte, reçus, envoyés, présence s, PPV envoyés, achats, brut €] · m : [heure, compte, membre, envoyés, présence s, PPV, achats, brut €]
