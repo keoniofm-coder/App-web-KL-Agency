@@ -3069,6 +3069,14 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
 .wy-ckd { font-weight: 700 } .wy-ckv { color: var(--muted) } .wy-ckv b { color: var(--fg); font-variant-numeric: tabular-nums }
 .wy-ckr small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px }
 .wy-setr { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end }
+.wy-ckh { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 14px }
+.wy-ckh .imp-h { flex: 1 1 auto; min-width: 0 }
+.wy-ckh .btn { flex: none; white-space: nowrap }
+.wy-ckh .btn svg { width: 15px; height: 15px }
+.wy-ckh .btn.run svg { animation: wySpin .9s linear infinite }
+@keyframes wySpin { to { transform: rotate(360deg) } }
+.wy-cks.run .wy-ckr { opacity: .55; transition: opacity .2s }
+.wy-ckmsg { font-size: 12px; color: var(--muted) } .wy-ckmsg.bad { color: var(--warn) }
 .wy-setr .f { flex: 1 1 220px; max-width: 280px }
 .imp-map.nw { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) }
 @media (max-width: 760px) {
@@ -3078,6 +3086,7 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
   .wy-acts { width: 100%; justify-content: flex-end }
   .wy-kv { margin-left: 0; width: 100% }
   .wy-ckr { grid-template-columns: auto 1fr }
+  .wy-ckh { flex-direction: column } .wy-ckh .btn { align-self: flex-start }
   .wy-ckr .wy-ckv { grid-column: 1 / -1 }
   .imp-map.nw { grid-template-columns: 1fr }
 }
@@ -3560,7 +3569,7 @@ function ensureRange(from) {
   subColl('att', 'att', c => c.where('date', '>=', want));
   if (subs.wyst) subColl('wystats', 'wyst', c => c.where('date', '>=', want));
 }
-const wySig = v => v ? JSON.stringify([v.unknown, v.checks, v.lastErr && v.lastErrAt, v.lastTest, v.from, Math.floor(num(v.lastEvent) / 6e4), Math.floor(num(v.lastOk) / 9e5)]) : '';
+const wySig = v => v ? JSON.stringify([v.unknown, v.checks, v.checkDone, v.checkErr, v.lastErr && v.lastErrAt, v.lastTest, v.from, Math.floor(num(v.lastEvent) / 6e4), Math.floor(num(v.lastOk) / 9e5)]) : '';
 async function connect() {
   let live = null;
   if (window.KL_CONFIG && window.supabase && !String(KL_CONFIG.url).includes('COLLE')) {
@@ -3627,6 +3636,7 @@ function writeMap(coll, date, field, patch) {
 
 /* ================= kit visuel partagé (utilisé par toutes les vues) ================= */
 const IC = {
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0014.3 4.9L20 16M20 20v-4h-4"/></svg>',
   money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c-1-1.3-2.8-2-5-2-2.8 0-4.5 1.4-4.5 3.4 0 4.6 10 2.3 10 7 0 2-1.9 3.6-5 3.6-2.4 0-4.3-.9-5.3-2.4"/></svg>',
   trend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>',
@@ -4831,12 +4841,21 @@ function wyModal(o = {}) {
       h += `<div class="wy-sec"><div class="imp-h"><b>Noms à relier</b><span class="hint">Choisis à qui correspond chaque nom Wysper : c'est retenu, et le bot range ses ventes dans les minutes qui suivent.</span></div><div class="imp-maps">${un.map(row).join('')}</div></div>`;
     }
     const cks = Object.entries(w.checks || {}).filter(([d]) => d >= wyFrom()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
-    if (cks.length) {
+    // « Vérifier maintenant » : demandée dans config/wysper.checkReq, faite quand le bot écrit checkDone (5 min au plus)
+    const rq = (S.wyCfg || {}).checkReq, done = num(w.checkDone);
+    const run = !!rq && num(rq.at) > done && Date.now() - num(rq.at) < 5 * 6e4;
+    const lost = !!rq && num(rq.at) > done && !run;
+    if (st.wait && done >= st.wait) { toast(w.checkErr ? w.checkErr + '.' : `Vérification faite : ${num(w.checkDoneN) || 'les'} jour${num(w.checkDoneN) > 1 ? 's' : ''} relu${num(w.checkDoneN) > 1 ? 's' : ''} avec Wysper.`, !!w.checkErr); st.wait = null; }
+    const ckBtn = wyFrom() ? `<button class="btn sm${run ? ' run' : ''}" type="button" data-wcheck ${run ? 'disabled' : ''}>${IC.refresh}${run ? 'Vérification…' : 'Vérifier maintenant'}</button>` : '';
+    const ckMsg = run ? `<span class="wy-ckmsg">Le bot relit les 7 derniers jours avec Wysper, ça prend quelques secondes.</span>`
+      : lost ? `<span class="wy-ckmsg bad">Le bot n'a pas répondu : il est peut-être en redémarrage. Réessaie dans une minute.</span>`
+      : w.checkErr && done ? `<span class="wy-ckmsg bad">${esc(w.checkErr)} (${esc(wyWhen(w.checkDoneAt))}).</span>` : '';
+    if (cks.length || ckBtn) {
       const why = c => { const l = []; const lst = x => Object.entries(x || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${wyE(v)}`).join(', ');
         if (Object.keys(c.u || {}).length) l.push(`à relier : ${lst(c.u)}`); if (Object.keys(c.i || {}).length) l.push(`ignorés : ${lst(c.i)}`);
         if (Math.abs(num(c.j)) >= .01) l.push(`corrigé à la main ${num(c.j) > 0 ? '+' : '−'}${wyE(Math.abs(num(c.j)))}`); if (num(c.m) >= .01) l.push(`tapé à la main ${wyE(num(c.m))}`); if (num(c.f) >= .01) l.push(`venu d'un fichier ${wyE(num(c.f))}`);
         return l.join(' · '); };
-      h += `<div class="wy-sec"><div class="imp-h"><b>Vérifications avec Wysper</b><span class="hint">Le bot compare le total du jour avec le tableau de bord Wysper toutes les heures, et poste le récap de la veille à 0h20 dans le salon Discord du récap Wysper.</span></div><div class="wy-cks">${cks.map(([d, c]) => { const wv = c.w ?? c.l, gap = r2(num(c.y) - num(wv)), r = why(c);
+      h += `<div class="wy-sec"><div class="wy-ckh"><div class="imp-h"><b>Vérifications avec Wysper</b><span class="hint">Le bot compare le total du jour avec le tableau de bord Wysper toutes les heures (la veille jusqu'à 6 h), et poste le récap de la veille à 0h05 dans le salon Discord du récap Wysper. « Vérifier maintenant » relit les 7 derniers jours tout de suite.</span></div>${ckBtn}</div>${ckMsg}<div class="wy-cks${run ? ' run' : ''}">${cks.map(([d, c]) => { const wv = c.w ?? c.l, gap = r2(num(c.y) - num(wv)), r = why(c);
         return `<div class="wy-ckr ${c.ok ? 'ok' : 'bad'}"><span class="wy-ckd">${esc(cap(fd(d, { weekday: 'short', day: 'numeric', month: 'short' })))}</span><span class="pill ${c.ok ? 'good' : 'warn'}">${c.ok ? 'OK' : `Écart ${gap > 0 ? '+' : '−'}${wyE(Math.abs(gap))}`}</span><span class="wy-ckv">Wysper <b>${wyE(num(wv))}</b> · app <b>${wyE(num(c.y))}</b></span><small>vérifié ${esc(wyWhen(c.at))}${r ? ' · ' + esc(r) : ''}</small></div>`; }).join('')}</div></div>`;
     }
     if (wyFrom()) h += `<div class="wy-sec wy-set"><div class="imp-h"><b>Réglages</b></div><div class="wy-setr"><label class="f"><span>Ventes Telegram en direct à partir du</span><input type="date" data-wfrom value="${esc(wyFrom())}" max="${today()}"></label>
@@ -4873,6 +4892,14 @@ function wyModal(o = {}) {
     const b = e.target.closest('button'); if (!b) return;
     if ('newok' in b.dataset) create();
     else if ('newno' in b.dataset) { st.newN = null; draw(); }
+    else if ('wcheck' in b.dataset) {
+      const at = Date.now(), days = Array.from({ length: 7 }, (_, k) => addDays(today(), -k)).filter(d => d >= wyFrom());
+      b.disabled = true;
+      if (await guard(() => db.doc('config/wysper').update({ checkReq: { at, days } }))) {
+        S.wyCfg = { ...S.wyCfg, checkReq: { at, days } }; st.wait = at; draw();
+        setTimeout(draw, 5 * 6e4 + 500);
+      } else b.disabled = false;
+    }
     else if ('wpause' in b.dataset) { const on = S.wyCfg.on === false;
       if (await guard(() => db.doc('config/wysper').update({ on }), on ? 'Direct repris : le bot rattrape les ventes.' : 'Direct en pause.')) { S.wyCfg = { ...S.wyCfg, on }; draw(); render(); } }
   });
