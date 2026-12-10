@@ -7447,7 +7447,7 @@ function payAutoSection(m) {
     </div></section>`;
 }
 // ---- pénalités du mois : une colonne par famille de fautes (barème du bot)
-const PEN_COLS = [['ret', 'Retards', ['retard'], '⏰'], ['abs', 'Absences', ['absence'], '📅'], ['cut', 'Coupures', ['coupure'], '🔌'], ['chat', 'Chatting', ['erreur', 'inactif', 'dort', 'kyc', 'relance'], '💬 ⏸️ 😴 📝 📜'], ['autre', 'Autres', null, '👤 🛡️ ✏️']];
+const PEN_COLS = [['ret', 'Retards', ['retard'], '⏰'], ['abs', 'Absences', ['absence', 'abandon'], '📅 🚪'], ['cut', 'Coupures', ['coupure'], '🔌'], ['chat', 'Chatting', ['erreur', 'inactif', 'dort', 'kyc', 'relance'], '💬 ⏸️ 😴 📝 📜'], ['autre', 'Autres', null, '👤 🛡️ ✏️']];
 const penCol = p => (PEN_COLS.find(c => c[2] && c[2].includes(p.fault)) || PEN_COLS[PEN_COLS.length - 1])[0];
 const penLbl = p => `${p.e || ''} ${p.label || p.fault || 'Pénalité'}`.trim();
 const penMonth = m => Object.entries(S.penalties || {}).map(([id, p]) => ({ ...p, id, cid: penChatter(p) })).filter(p => String(p.date || p.month || '').slice(0, 7) === m)
