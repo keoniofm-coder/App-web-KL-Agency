@@ -3600,7 +3600,7 @@ async function connect() {
   db.doc('config/planning').onSnapshot(s => { S.tpl = s.exists ? s.data() : null; S.loaded.tpl = true; schedule(); }, onErr);
   db.doc('config/wysper').onSnapshot(s => { S.wyCfg = s.exists ? s.data() : null; schedule(); }, onErr);
   // état du bot : réécrit à chaque vente reçue ; on ne redessine que si ce qui est affiché change
-  db.doc('config/wysperState').onSnapshot(s => { const v = s.exists ? s.data() : null; const k = wySig(v); S.wy = v; if (k !== S.wySig) { S.wySig = k; schedule(); if (wyM) wyM(); } }, onErr);
+  db.doc('config/wysperState').onSnapshot(s => wyApply(s.exists ? s.data() : null), onErr);
   db.doc('config/import').onSnapshot(s => { S.impCfg = s.exists ? s.data() : {}; schedule(); if (wyM) wyM(); }, onErr);
   db.doc('config/wystatsState').onSnapshot(s => { const v = (s.exists && s.data()?.names) || null; if (JSON.stringify(v) !== JSON.stringify(S.wyNames ?? null)) { S.wyNames = v; schedule(); } }, onErr);
   ensureRange(S.dash.from);
@@ -3694,9 +3694,28 @@ function supaDB(sb) {
     if (error) fail(error); return snapOf(id, data ? data.data : null);
   }
   function refresh(coll) { subs.forEach(s => { if (s.coll === coll) s.run(); }); }
+  // documents déjà vus (coll/id -> updated_at) : la relève ne recharge que ce qui a vraiment changé
+  const seen = new Map(); let cursor = new Date(Date.now() - 2 * 6e4).toISOString(), polling = false;
+  const mark = r => { if (r && r.coll && r.id && r.updated_at) seen.set(r.coll + '/' + r.id, String(r.updated_at)); };
   sb.channel('kl-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
+    mark(p.new);
     const coll = (p.new && p.new.coll) || (p.old && p.old.coll); if (coll) refresh(coll); else subs.forEach(s => s.run());
-  }).subscribe();
+  }).subscribe(status => { if (status !== 'SUBSCRIBED') console.warn('Temps réel :', status); });
+  // filet de sécurité si le temps réel ne passe pas (11 déc. 2026 : la connexion se refaisait toutes les 5 min sans rien
+  // recevoir) : toutes les 20 s, onglet visible, on demande quels documents ont changé et on recharge leurs collections
+  async function poll() {
+    if (polling || document.hidden) return; polling = true;
+    try {
+      const { data, error } = await sb.from('docs').select('coll,id,updated_at').gte('updated_at', cursor).order('updated_at', { ascending: false }).limit(500);
+      if (error || !data) return;
+      const colls = new Set();
+      for (const r of data) { const k = r.coll + '/' + r.id; if (seen.get(k) !== String(r.updated_at)) { seen.set(k, String(r.updated_at)); colls.add(r.coll); } }
+      const top = data.length ? Date.parse(data[0].updated_at) : 0;
+      if (top) { cursor = new Date(top - 2 * 6e4).toISOString(); seen.forEach((t, k) => { if (Date.parse(t) < top - 2 * 6e4) seen.delete(k); }); }
+      colls.forEach(refresh);
+    } catch (e) { console.warn(e); } finally { polling = false; }
+  }
+  setInterval(poll, 2e4);
   // filet de sécurité si le temps réel coupe : on recharge quand l'onglet revient au premier plan
   document.addEventListener('visibilitychange', () => { if (!document.hidden) subs.forEach(s => s.run()); });
   function subscribe(coll, runner, next, error) {
@@ -4747,6 +4766,9 @@ HOOK.act.simport = () => impOpen();
 /* ================= WYSPER EN DIRECT : ventes Telegram écrites par le bot (config/wysper, config/wysperState) ================= */
 // jours remplis par le bot : à partir de config/wysper.from (posé par le bot à sa mise en route), sauf en pause
 let wyM = null; // fenêtre « Wysper en direct » ouverte : redessinée quand l'état du bot change
+// l'état du bot (config/wysperState) : gardé, et l'écran redessiné s'il a changé
+function wyApply(v) { const k = wySig(v); S.wy = v; if (k !== S.wySig) { S.wySig = k; schedule(); if (wyM) wyM(); } }
+const wyPull = async () => { try { const s = await db.doc('config/wysperState').get(); wyApply(s.exists ? s.data() : null); } catch (e) { console.warn(e); } };
 const wyFrom = () => S.wyCfg?.from || '';
 const wyOn = () => !!wyFrom() && S.wyCfg.on !== false;
 const wyLiveDay = d => wyOn() && d >= wyFrom();
@@ -4847,7 +4869,7 @@ function wyModal(o = {}) {
     const lost = !!rq && num(rq.at) > done && !run;
     if (st.wait && done >= st.wait) { toast(w.checkErr ? w.checkErr + '.' : `Vérification faite : ${num(w.checkDoneN) || 'les'} jour${num(w.checkDoneN) > 1 ? 's' : ''} relu${num(w.checkDoneN) > 1 ? 's' : ''} avec Wysper.`, !!w.checkErr); st.wait = null; }
     const ckBtn = wyFrom() ? `<button class="btn sm${run ? ' run' : ''}" type="button" data-wcheck ${run ? 'disabled' : ''}>${IC.refresh}${run ? 'Vérification…' : 'Vérifier maintenant'}</button>` : '';
-    const ckMsg = run ? `<span class="wy-ckmsg">Le bot relit les 7 derniers jours avec Wysper, ça prend quelques secondes.</span>`
+    const ckMsg = run ? `<span class="wy-ckmsg">Le bot relit les derniers jours avec Wysper, ça prend quelques secondes.</span>`
       : lost ? `<span class="wy-ckmsg bad">Le bot n'a pas répondu : il est peut-être en redémarrage. Réessaie dans une minute.</span>`
       : w.checkErr && done ? `<span class="wy-ckmsg bad">${esc(w.checkErr)} (${esc(wyWhen(w.checkDoneAt))}).</span>` : '';
     if (cks.length || ckBtn) {
@@ -4855,7 +4877,7 @@ function wyModal(o = {}) {
         if (Object.keys(c.u || {}).length) l.push(`à relier : ${lst(c.u)}`); if (Object.keys(c.i || {}).length) l.push(`ignorés : ${lst(c.i)}`);
         if (Math.abs(num(c.j)) >= .01) l.push(`corrigé à la main ${num(c.j) > 0 ? '+' : '−'}${wyE(Math.abs(num(c.j)))}`); if (num(c.m) >= .01) l.push(`tapé à la main ${wyE(num(c.m))}`); if (num(c.f) >= .01) l.push(`venu d'un fichier ${wyE(num(c.f))}`);
         return l.join(' · '); };
-      h += `<div class="wy-sec"><div class="wy-ckh"><div class="imp-h"><b>Vérifications avec Wysper</b><span class="hint">Le bot compare le total du jour avec le tableau de bord Wysper toutes les heures (la veille jusqu'à 6 h), et poste le récap de la veille à 0h05 dans le salon Discord du récap Wysper. « Vérifier maintenant » relit les 7 derniers jours tout de suite.</span></div>${ckBtn}</div>${ckMsg}<div class="wy-cks${run ? ' run' : ''}">${cks.map(([d, c]) => { const wv = c.w ?? c.l, gap = r2(num(c.y) - num(wv)), r = why(c);
+      h += `<div class="wy-sec"><div class="wy-ckh"><div class="imp-h"><b>Vérifications avec Wysper</b><span class="hint">Le bot compare le total du jour avec le tableau de bord Wysper toutes les heures (la veille jusqu'à 6 h), et poste le récap de la veille à 0h05 dans le salon Discord du récap Wysper. « Vérifier maintenant » relit tout de suite les 7 derniers jours et ceux en écart.</span></div>${ckBtn}</div>${ckMsg}<div class="wy-cks${run ? ' run' : ''}">${cks.map(([d, c]) => { const wv = c.w ?? c.l, gap = r2(num(c.y) - num(wv)), r = why(c);
         return `<div class="wy-ckr ${c.ok ? 'ok' : 'bad'}"><span class="wy-ckd">${esc(cap(fd(d, { weekday: 'short', day: 'numeric', month: 'short' })))}</span><span class="pill ${c.ok ? 'good' : 'warn'}">${c.ok ? 'OK' : `Écart ${gap > 0 ? '+' : '−'}${wyE(Math.abs(gap))}`}</span><span class="wy-ckv">Wysper <b>${wyE(num(wv))}</b> · app <b>${wyE(num(c.y))}</b></span><small>vérifié ${esc(wyWhen(c.at))}${r ? ' · ' + esc(r) : ''}</small></div>`; }).join('')}</div></div>`;
     }
     if (wyFrom()) h += `<div class="wy-sec wy-set"><div class="imp-h"><b>Réglages</b></div><div class="wy-setr"><label class="f"><span>Ventes Telegram en direct à partir du</span><input type="date" data-wfrom value="${esc(wyFrom())}" max="${today()}"></label>
@@ -4893,11 +4915,14 @@ function wyModal(o = {}) {
     if ('newok' in b.dataset) create();
     else if ('newno' in b.dataset) { st.newN = null; draw(); }
     else if ('wcheck' in b.dataset) {
-      const at = Date.now(), days = Array.from({ length: 7 }, (_, k) => addDays(today(), -k)).filter(d => d >= wyFrom());
+      const at = Date.now(), bad = Object.entries((S.wy || {}).checks || {}).filter(([d, c]) => c && !c.ok).map(([d]) => d);
+      const days = [...new Set([...Array.from({ length: 7 }, (_, k) => addDays(today(), -k)), ...bad])].filter(d => d >= wyFrom() && d <= today()).sort().reverse();
       b.disabled = true;
       if (await guard(() => db.doc('config/wysper').update({ checkReq: { at, days } }))) {
         S.wyCfg = { ...S.wyCfg, checkReq: { at, days } }; st.wait = at; draw();
-        setTimeout(draw, 5 * 6e4 + 500);
+        // la réponse du bot arrive en quelques secondes : relue toutes les 3 s (même si le temps réel ne passe pas)
+        clearInterval(st.poll);
+        st.poll = setInterval(() => { if (!body.isConnected || !st.wait || Date.now() - at > 5 * 6e4) { clearInterval(st.poll); draw(); return; } wyPull(); }, 3000);
       } else b.disabled = false;
     }
     else if ('wpause' in b.dataset) { const on = S.wyCfg.on === false;
