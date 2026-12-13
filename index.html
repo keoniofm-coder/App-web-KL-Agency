@@ -3379,6 +3379,41 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
   .v-suivi .sv-flt::-webkit-scrollbar { display: none }
   .v-suivi .sv-chip { flex: none }
 }
+/* statut de l'app : note sur 100 */
+.v-suivi .sv-head, .v-suivi .sv-row { grid-template-columns: minmax(170px, 1.3fr) 54px repeat(6, minmax(62px, .6fr)) minmax(160px, 1.55fr) 30px }
+.sv-sc { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 34px }
+.sv-sc b { font-size: 15px; font-weight: 800; color: var(--c); line-height: 1 }
+.sv-sc i { display: block; width: 34px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--c) 18%, transparent); position: relative; overflow: hidden }
+.sv-sc i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--c); border-radius: 4px }
+.sv-sc.none b { color: var(--muted); font-weight: 600 }
+.sv-sc.big { align-items: center; min-width: 54px }
+.sv-sc.big b { font-size: 24px }
+.sv-sc.big i { width: 48px; height: 5px }
+.v-suivi .sv-note { display: flex; justify-content: flex-end }
+.sv-apptag { font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 1px 8px; border-radius: 999px; white-space: nowrap; margin-top: 2px }
+.sv-apptag.diff { color: var(--muted); background: var(--surface-2) }
+.sv-auto { border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); background: color-mix(in srgb, var(--c) 6%, var(--surface)); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px }
+.sv-au-h { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.sv-au-t { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0 }
+.sv-au-t span { font: 600 10.5px var(--f-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.sv-au-t b { font-size: 15.5px; font-weight: 700 }
+.sv-au-ok { font-size: 12px; font-weight: 700; color: var(--good); background: var(--good-soft); padding: 4px 10px; border-radius: 999px }
+.sv-au-l { display: flex; flex-direction: column; gap: 8px }
+.sv-au-r { display: grid; grid-template-columns: 112px minmax(60px, 1fr) 30px; grid-template-areas: "n b s" "n v v"; column-gap: 10px; row-gap: 2px; align-items: center }
+.sv-au-n { grid-area: n; font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-self: start }
+.sv-au-n small { font-size: 11px; color: var(--muted); font-weight: 500 }
+.sv-au-b { grid-area: b; height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden }
+.sv-au-b i { display: block; height: 100%; border-radius: 6px; background: var(--c) }
+.sv-au-r > b { grid-area: s; text-align: right; font-size: 13px; font-weight: 700 }
+.sv-au-v { grid-area: v; font-size: 11.5px; color: var(--muted) }
+.sv-au-r.na { opacity: .55 }
+.sv-auto .hint { margin: 0; font-size: 11.5px }
+.sv-au-none { margin: 0 }
+@media (max-width: 1180px) {
+  .v-suivi .sv-row { grid-template-columns: minmax(0, 1fr) auto 30px; grid-template-areas: "who note chev" "ks ks ks" "last last last" }
+  .v-suivi .sv-note { grid-area: note; align-self: start; padding-top: 2px }
+}
+@media (max-width: 600px) { .sv-au-r { grid-template-columns: 92px minmax(40px, 1fr) 28px } }
 /* fiche de suivi */
 .modal.sv-modal { width: min(720px, 100%); gap: 20px }
 .sv-mh .av { width: 40px; height: 40px; font-size: 14px }
@@ -5106,15 +5141,45 @@ function svStats(m) {
     const ab = l.filter(x => x.status === 'absent').length;
     out[cid] = { net: a.net, shifts: a.shifts, per: a.shifts ? a.net / a.shifts : null, prev: p.net,
       att: { n: l.length, ab, ret: l.filter(x => x.status === 'retard').length, cp: l.filter(x => x.status === 'coupure').length, rate: l.length ? (l.length - ab) / l.length * 100 : null },
-      pen: { n: pl.length, eur: r2(pl.reduce((s, x) => s + (curOfP(x) === 'EUR' ? num(x.amount) : 0), 0)) },
+      pen: { n: pl.length, eur: r2(pl.reduce((s, x) => s + (curOfP(x) === 'EUR' ? num(x.amount) : 0), 0)), oth: pl.filter(x => !SV_PEN_PRES.includes(x.fault)) },
       wy: w ? { rate: wyRate(w), rt: wyRt(w) } : null };
   });
   // rang au CA net du mois, parmi ceux qui ont vendu
   const rk = Object.keys(out).filter(c => out[c].net > 0).sort((a, b) => out[b].net - out[a].net);
   rk.forEach((c, i) => { out[c].rank = i + 1; });
+  svAuto(out);
   return { by: out, n: rk.length, from, to, pf, pt, full: to === end };
 }
 const svSpan = st => st.full ? 'mois entier' : `du 1er au ${dShort(st.to)}`;
+// ---- statut de l'app : note sur 100 avec les chiffres du mois (au moins SV_MIN shifts), puis seuils
+const SV_MIN = 4;
+const SV_W = [['ca', 'Ventes', 40], ['pres', 'Présence', 20], ['pen', 'Fautes', 15], ['unl', 'Déblocage', 15], ['rt', 'Réponse', 10]];
+const SV_CUT = [[80, 'top'], [62, 'bon'], [45, 'moyen'], [30, 'nul'], [0, 'virer']];
+const SV_PEN_PRES = ['retard', 'absence', 'coupure']; // déjà comptées dans la présence
+const svClamp = v => Math.max(0, Math.min(100, v));
+function svAuto(out) {
+  // milieu de l'équipe : médiane du CA net par shift de ceux qui ont au moins 3 shifts de ventes
+  const ps = Object.values(out).filter(x => x.shifts >= 3 && x.per > 0).map(x => x.per).sort((a, b) => a - b), q = ps.length;
+  const med = q ? (q % 2 ? ps[(q - 1) / 2] : (ps[q / 2 - 1] + ps[q / 2]) / 2) : 0;
+  Object.values(out).forEach(x => {
+    const n = Math.max(x.shifts, x.att.n); if (n < SV_MIN) { x.auto = null; return; }
+    const a = x.att, oth = x.pen.oth || [];
+    const parts = {
+      ca: { s: med ? svClamp(50 * (x.per || 0) / med) : 50, v: x.per ? `${fmt0(x.per, 'EUR')} par shift, le milieu de l'équipe est à ${fmt0(med, 'EUR')}` : 'Aucune vente sur ses shifts' },
+      pres: a.n ? { s: svClamp(100 - 25 * a.ab - 8 * a.ret), v: a.ab || a.ret ? [a.ab && `${a.ab} absence${plS(a.ab)}`, a.ret && `${a.ret} retard${plS(a.ret)}`].filter(Boolean).join(' et ') : `aucune absence ni retard sur ${a.n} shift${plS(a.n)}` } : null,
+      pen: { s: svClamp(100 - 20 * oth.length), v: oth.length ? oth.map(penLbl).join(', ') : 'aucune faute de chatting ou de comportement' },
+      unl: x.wy?.rate != null ? { s: svClamp((x.wy.rate - 5) / 25 * 100), v: `${pct(x.wy.rate)} des PPV payés` } : null,
+      rt: x.wy?.rt != null ? { s: svClamp((300 - x.wy.rt) / 240 * 100), v: `${wyDur(x.wy.rt)} en médiane` } : null,
+    };
+    let sw = 0, sum = 0; const list = [];
+    SV_W.forEach(([k, l, w]) => { const p = parts[k]; list.push({ k, l, w, s: p ? Math.round(p.s) : null, v: p ? p.v : k === 'pres' ? 'pas de shift pointé' : 'pas de chiffres Wysper' }); if (p) { sw += w; sum += w * p.s; } });
+    const score = Math.round(sum / sw);
+    x.auto = { score, k: SV_CUT.find(([t]) => score >= t)[1], parts: list, med };
+  });
+}
+// statut retenu : celui choisi à la main, sinon celui de l'app
+const svEff = (cid, B) => { const k = svDoc(cid).status; if (SV.some(z => z.k === k)) return { k, app: false }; const a = B?.[cid]?.auto; return a ? { k: a.k, app: true } : { k: '', app: false }; };
+const svScore = (a, big) => a ? `<span class="sv-sc ${big ? 'big' : ''}" style="--c:${svOf(a.k).c}" title="Note de l'app : ${a.score}/100"><b class="tn">${a.score}</b><i style="--p:${a.score}%"></i></span>` : '';
 function viewSuivi() {
   const V = svState(), m = V.m, cur = today().slice(0, 7);
   $('#sub').textContent = 'Un statut et des remarques par chatteur, à côté de ses chiffres du mois';
@@ -5122,23 +5187,23 @@ function viewSuivi() {
   const all = sortedBy(S.chatters), act = all.filter(c => c.active !== false), inact = all.filter(c => c.active === false);
   if (!all.length) { $('#view').innerHTML = `<div class="card empty"><h3>Aucun chatteur</h3><p>Ajoute tes chatteurs dans l'onglet Équipe.</p></div>`; return; }
   const shown = V.inact ? all : act, st = svStats(m), B = st.by;
-  const cnt = k => shown.filter(c => svSt(c.id).k === k).length;
-  const f = V.f === 'none' || SV.some(x => x.k === V.f) ? V.f : 'all';
+  const cnt = k => shown.filter(c => svEff(c.id, B).k === k).length, nApp = shown.filter(c => svEff(c.id, B).app).length;
+  const f = V.f === 'none' || (V.f === 'app' && nApp) || SV.some(x => x.k === V.f) ? V.f : 'all';
   const chip = (k, e, l, n, c) => `<button type="button" class="sv-chip" data-act="svF" data-v="${k}" aria-pressed="${f === k}" style="--c:${c}">${e ? `<span aria-hidden="true">${e}</span>` : ''}${esc(l)}<b>${n}</b></button>`;
-  let h = `<div class="sv-flt" role="group" aria-label="Filtrer par statut">${chip('all', '', 'Tous', shown.length, 'var(--accent)')}${SV.map(x => chip(x.k, x.e, x.s, cnt(x.k), x.c)).join('')}${cnt('') || f === 'none' ? chip('none', '', SV_NONE.s, cnt(''), 'var(--muted)') : ''}</div>`;
+  let h = `<div class="sv-flt" role="group" aria-label="Filtrer par statut">${chip('all', '', 'Tous', shown.length, 'var(--accent)')}${SV.map(x => chip(x.k, x.e, x.s, cnt(x.k), x.c)).join('')}${cnt('') || f === 'none' ? chip('none', '', SV_NONE.s, cnt(''), 'var(--muted)') : ''}${nApp ? chip('app', '🤖', "Statut de l'app", nApp, 'var(--accent)') : ''}</div>`;
   // dernières chances qui se terminent (dans 3 jours ou moins, ou déjà finies)
   const revs = act.map(c => ({ c, r: svRev(c.id) })).filter(x => x.r && x.r <= addDays(today(), 3)).sort((a, b) => a.r.localeCompare(b.r));
   if (revs.length) h += `<div class="sv-alert" role="status"><span class="sv-al-i" aria-hidden="true">⏳</span><div><b>Dernière chance à revoir</b><p>${revs.map(({ c, r }) => `<button type="button" class="sv-al-n" data-act="svOpen" data-id="${c.id}">${esc(cName(c.id))}</button> ${esc(svRevTxt(r))}`).join('<span class="sv-al-s">·</span>')}</p></div></div>`;
-  const keys = f === 'all' ? [...SV.map(x => x.k), ''] : [f === 'none' ? '' : f];
-  const by = groupBy(shown, c => svSt(c.id).k);
-  const order = (a, b) => (B[b.id]?.net || 0) - (B[a.id]?.net || 0) || cName(a.id).localeCompare(cName(b.id), 'fr');
-  const head = `<div class="sv-head" aria-hidden="true"><span>Chatteur</span><span class="n">CA net</span><span class="n">Par shift</span><span class="n">Présence</span><span class="n">Pénalités</span><span class="n">Déblocage</span><span class="n">Réponse</span><span>Dernière remarque</span><span></span></div>`;
+  const keys = f === 'all' || f === 'app' ? [...SV.map(x => x.k), ''] : [f === 'none' ? '' : f];
+  const by = groupBy(f === 'app' ? shown.filter(c => svEff(c.id, B).app) : shown, c => svEff(c.id, B).k);
+  const order = (a, b) => (B[b.id]?.auto?.score ?? -1) - (B[a.id]?.auto?.score ?? -1) || (B[b.id]?.net || 0) - (B[a.id]?.net || 0) || cName(a.id).localeCompare(cName(b.id), 'fr');
+  const head = `<div class="sv-head" aria-hidden="true"><span>Chatteur</span><span class="n" title="Note de l'app sur 100">Note</span><span class="n">CA net</span><span class="n">Par shift</span><span class="n">Présence</span><span class="n">Pénalités</span><span class="n">Déblocage</span><span class="n">Réponse</span><span>Dernière remarque</span><span></span></div>`;
   const secs = keys.map(k => {
     const l = (by[k] || []).sort(order); if (!l.length) return '';
     const o = svOf(k);
-    return `<section class="card sv-grp ${k ? '' : 'none'}" style="--c:${o.c}"><div class="sv-gh">${o.e ? `<span class="sv-ge" aria-hidden="true">${o.e}</span>` : ''}<h2>${esc(o.g)}</h2><span class="sv-gn">${l.length}</span>${k ? '' : '<p class="hint">Ouvre un chatteur pour lui donner un statut.</p>'}</div>${head}<div class="sv-list" role="list">${l.map(c => svRow(c, B, st.n)).join('')}</div></section>`;
+    return `<section class="card sv-grp ${k ? '' : 'none'}" style="--c:${o.c}"><div class="sv-gh">${o.e ? `<span class="sv-ge" aria-hidden="true">${o.e}</span>` : ''}<h2>${esc(o.g)}</h2><span class="sv-gn">${l.length}</span>${k ? '' : `<p class="hint">Moins de ${SV_MIN} shifts ce mois-ci : pas encore de statut de l'app.</p>`}</div>${head}<div class="sv-list" role="list">${l.map(c => svRow(c, B, st.n)).join('')}</div></section>`;
   }).join('');
-  h += `<p class="hint sv-src">Chiffres ${esc(bonMo(m).dmo)} (${esc(svSpan(st))}) : ventes de l'app, Pointage, pénalités Discord et Wysper pour Telegram. L'évolution du CA compare au même nombre de jours ${esc(bonMo(st.pf.slice(0, 7)).dmo)}.</p>`;
+  h += `<p class="hint sv-src">Chiffres ${esc(bonMo(m).dmo)} (${esc(svSpan(st))}) : ventes de l'app, Pointage, pénalités Discord et Wysper pour Telegram. L'évolution du CA compare au même nombre de jours ${esc(bonMo(st.pf.slice(0, 7)).dmo)}. <b>Note</b> : la note sur 100 de l'app ; 🤖 = statut donné par l'app, pas encore choisi par toi.</p>`;
   h += secs || `<div class="card empty"><h3>Personne ici</h3><p>Aucun chatteur avec ce statut${V.inact ? '' : ' parmi les actifs'}.</p></div>`;
   if (inact.length) h += `<div class="sv-more"><button class="btn sm" type="button" data-act="svInact">${V.inact ? 'Cacher les inactifs' : inact.length > 1 ? `Voir aussi les ${inact.length} inactifs` : "Voir aussi l'inactif"}</button></div>`;
   $('#view').innerHTML = h;
@@ -5147,9 +5212,12 @@ function svRow(c, B, n) {
   const x = B[c.id] || {}, a = x.att || {}, r = svRev(c.id), last = svNotes(c.id).find(z => !z.kind), nm = esc(cName(c.id));
   const no = '<span class="muted">–</span>';
   const cell = (l, v, sub = '', z = false) => `<span class="sv-k ${z ? 'z' : ''}" data-l="${l}"><b class="tn">${v}</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
+  const e = svEff(c.id, B), au = x.auto, man = e.app ? '' : e.k;
+  const tag = e.app ? `<span class="sv-apptag" title="Statut donné par l'app avec ses chiffres du mois">🤖 statut de l'app</span>` : au && man && au.k !== man ? `<span class="sv-apptag diff" title="Toi : ${esc(svOf(man).s)} · l'app : ${esc(svOf(au.k).s)}">🤖 l'app dit ${esc(svOf(au.k).s)}</span>` : '';
   const att = !a.n ? '' : a.ret && a.ab ? `${a.ret} ret. · ${a.ab} abs.` : a.ret ? `${a.ret} retard${plS(a.ret)}` : a.ab ? `${a.ab} absence${plS(a.ab)}` : 'rien à redire';
   return `<div class="sv-row ${c.active === false ? 'inact' : ''}" role="listitem" data-act="svOpen" data-id="${c.id}">
-    <span class="sv-who"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="sv-wn"><b title="${nm}">${nm}</b><small>${esc(svHab(c.id))}</small>${r ? `<span class="sv-rev ${r < today() ? 'late' : ''}">⏳ ${esc(svRevTxt(r))}</span>` : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</span></span>
+    <span class="sv-who"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="sv-wn"><b title="${nm}">${nm}</b><small>${esc(svHab(c.id))}</small>${tag}${r ? `<span class="sv-rev ${r < today() ? 'late' : ''}">⏳ ${esc(svRevTxt(r))}</span>` : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</span></span>
+    <span class="sv-note" data-l="Note">${au ? svScore(au) : `<span class="sv-sc none" title="Moins de ${SV_MIN} shifts ce mois-ci"><b>–</b></span>`}</span>
     <span class="sv-ks">
       ${cell('CA net', x.net ? fmt0(x.net, 'EUR') : no, x.net && x.prev ? dlt(x.net, x.prev) : '')}
       ${cell('Par shift', x.per != null ? fmt0(x.per, 'EUR') : no, x.shifts ? `${x.shifts} shift${plS(x.shifts)}${x.rank ? ` · ${svOrd(x.rank)}/${n}` : ''}` : '')}
@@ -5184,10 +5252,10 @@ async function svWrite(cid, patch) {
   if (!ok) { try { const r = await db.doc('suivi/' + cid).get(); S.suivi = { ...S.suivi, [cid]: r.exists ? r.data() : {} }; } catch (e) {} schedule(); }
   return ok;
 }
-function svSetStatus(cid, k) {
+function svSetStatus(cid, k, app) {
   const d = svDoc(cid); if (d.status === k) return Promise.resolve(true);
   const at = Date.now(), by = S.me || '';
-  const p = { status: k, statusAt: at, statusBy: by, notes: { [uid()]: { at, by, kind: 'st', from: d.status || '', to: k } } };
+  const p = { status: k, statusAt: at, statusBy: by, notes: { [uid()]: { at, by, kind: 'st', from: d.status || '', to: k, ...(app != null ? { app } : {}) } } };
   if (k === 'nul') p.review = d.review && d.review >= today() ? d.review : addDays(today(), SV_DAYS);
   else if (d.review) p.review = null;
   return svWrite(cid, p);
@@ -5200,12 +5268,19 @@ function svOpen(cid) {
   const draw = () => {
     const d = svDoc(cid), st = svStats(m), x = st.by[cid] || {}, a = x.att || {}, notes = svNotes(cid), nm = esc(cName(cid));
     const pl = S.primesLive?.[m], pr = paRows(pl).find(z => z.cid === cid), pmin = num(pl?.minDays);
+    const au = x.auto, mine = SV.some(z => z.k === d.status);
+    const autoH = au ? `<div class="sv-auto" style="--c:${svOf(au.k).c}">
+        <div class="sv-au-h">${svScore(au, true)}<div class="sv-au-t"><span>🤖 Statut de l'app</span><b>${svOf(au.k).e} ${esc(svOf(au.k).l)}</b></div>${d.status === au.k ? '<span class="sv-au-ok">Comme toi</span>' : `<button class="btn sm" type="button" data-svapp="${au.k}" data-score="${au.score}">${mine ? 'Prendre ce statut' : 'Valider ce statut'}</button>`}</div>
+        <div class="sv-au-l">${au.parts.map(z => `<div class="sv-au-r ${z.s == null ? 'na' : ''}"><span class="sv-au-n">${esc(z.l)}<small>${z.w} %</small></span><span class="sv-au-b"><i style="width:${z.s ?? 0}%"></i></span><b class="tn">${z.s ?? '–'}</b><small class="sv-au-v">${esc(z.v)}</small></div>`).join('')}</div>
+        <p class="hint">Note sur 100 avec ses chiffres ${esc(bonMo(m).dmo)}. 80 et plus : Top · 62 : Bon · 45 : Moyen · 30 : Dernière chance · en dessous : À virer. ${mine ? 'Ton statut passe avant celui de l\u2019app.' : 'Tant que tu n\u2019as rien choisi, il est rangé avec ce statut.'}</p>
+      </div>` : `<p class="hint sv-au-none">🤖 Pas encore de statut de l'app : il faut au moins ${SV_MIN} shifts dans le mois.</p>`;
     const kc = (l, v, sub = '') => `<div class="sv-kc"><span>${l}</span><b class="tn">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     const no = '<span class="muted">–</span>';
     const attS = a.n ? [`${a.ret} retard${plS(a.ret)}`, `${a.ab} absence${plS(a.ab)}`, a.cp ? `${a.cp} coupure${plS(a.cp)}` : ''].filter(Boolean).join(' · ') : 'Pas de shift pointé';
     box.innerHTML = `<div class="modal-h"><div class="who sv-mh"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><div style="min-width:0"><h2>${nm}</h2><small>${esc(svHab(cid))}</small></div></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
-      <div class="sv-sec"><div class="sv-sh">Statut${d.statusAt ? `<small>depuis ${esc(svWhen(d.statusAt).replace(/ à .*/, ''))}${d.statusBy ? ' · ' + svBy(d.statusBy) : ''}</small>` : '<small>pas encore noté</small>'}</div>
+      <div class="sv-sec"><div class="sv-sh">Statut${d.statusAt && mine ? `<small>choisi ${esc(svWhen(d.statusAt).replace(/ à .*/, '').replace(/^(\d)/, 'le $1'))}${d.statusBy ? ' · ' + svBy(d.statusBy) : ''}</small>` : '<small>pas encore choisi par toi</small>'}</div>
         <div class="sv-pick" role="radiogroup" aria-label="Statut de ${nm}">${SV.map(z => `<button type="button" role="radio" aria-checked="${d.status === z.k}" data-svst="${z.k}" style="--c:${z.c}"><span class="sv-pe" aria-hidden="true">${z.e}</span><span>${esc(z.l)}</span></button>`).join('')}</div>
+        ${autoH}
         ${d.status === 'nul' ? `<label class="sv-revf"><span>Dernière chance jusqu'au</span><input type="date" data-svrev value="${esc(d.review || '')}"><small>${d.review ? esc(svLeft(d.review)) : ''}</small></label>` : ''}
       </div>
       <div class="sv-sec"><div class="sv-sh">Chiffres ${esc(bonMo(m).dmo)}<small>${esc(svSpan(st))}</small></div>
@@ -5226,6 +5301,7 @@ function svOpen(cid) {
   };
   box.addEventListener('click', e => {
     const t = e.target;
+    const ap = t.closest('[data-svapp]'); if (ap) { ui.del = null; svSetStatus(cid, ap.dataset.svapp, num(ap.dataset.score)).then(() => box.isConnected && draw()); draw(); return; }
     const sb = t.closest('[data-svst]'); if (sb) { ui.del = null; svSetStatus(cid, sb.dataset.svst).then(() => box.isConnected && draw()); draw(); return; }
     const ad = t.closest('[data-svadd]');
     if (ad) {
@@ -5247,7 +5323,7 @@ function svOpen(cid) {
   setTimeout(() => box.focus({ preventScroll: true }));
 }
 const svNote = (z, del) => {
-  const meta = `<span>${esc(svWhen(z.at))}${z.by ? ' · ' + svBy(z.by) : ''}</span>`;
+  const meta = `<span>${esc(svWhen(z.at))}${z.by ? ' · ' + svBy(z.by) : ''}${z.app != null ? ` · 🤖 statut de l'app pris (${num(z.app)}/100)` : ''}</span>`;
   if (z.kind === 'st') return `<li class="sv-n st"><div class="sv-nh">${meta}</div><p>${z.from ? svPill(z.from) + '<span class="sv-ar" aria-label="devient">→</span>' : 'Statut posé : '}${svPill(z.to)}</p></li>`;
   const on = del === z.id;
   return `<li class="sv-n"><div class="sv-nh">${meta}<button type="button" class="sv-del ${on ? 'on' : ''}" data-svdel="${z.id}" aria-label="${on ? 'Confirmer la suppression' : 'Supprimer cette remarque'}">${on ? 'Supprimer ?' : ICONS.trash}</button></div><p>${esc(z.text)}</p></li>`;
