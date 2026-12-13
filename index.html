@@ -3309,6 +3309,126 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
 .v-pay .pay-dr.pay-dtot > [data-l="Net"] { color: var(--fg) }
 .v-pay .pay-dr.pay-dtot .pay-dv { color: var(--good) }
 .v-pay .pay-dr.pay-dtot .pay-dv small { display: block; font-size: 11px; font-weight: 600; color: var(--muted) }
+
+/* v81 Suivi des chatteurs : statut, remarques, chiffres du mois */
+:root { --sv-top: #B7791F }
+:root[data-theme="dark"] { --sv-top: #E8B04A }
+.v-suivi .sv-flt { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px }
+.v-suivi .sv-chip { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13px; color: var(--fg); transition: background .15s, border-color .15s }
+.v-suivi .sv-chip b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted) }
+.v-suivi .sv-chip:hover { background: var(--surface-2) }
+.v-suivi .sv-chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--c) 60%, var(--line)); background: color-mix(in srgb, var(--c) 14%, var(--surface)) }
+.v-suivi .sv-chip[aria-pressed="true"] b { color: var(--c) }
+.v-suivi .sv-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.v-suivi .sv-src { margin: 0 0 14px }
+.v-suivi .sv-alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--warn-soft); margin-bottom: 12px }
+.v-suivi .sv-al-i { font-size: 18px; line-height: 1.2 }
+.v-suivi .sv-alert b { color: var(--warn); font-weight: 700 }
+.v-suivi .sv-alert p { margin: 3px 0 0; font-size: 13px }
+.v-suivi .sv-al-n { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
+.v-suivi .sv-al-s { margin: 0 8px; color: var(--muted) }
+.v-suivi .sv-grp { padding: 0; overflow: hidden; margin-bottom: 14px }
+.v-suivi .sv-gh { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 65%); border-bottom: 1px solid var(--line) }
+.v-suivi .sv-gh h2 { font-size: 16px; margin: 0 }
+.v-suivi .sv-ge { font-size: 18px; line-height: 1 }
+.v-suivi .sv-gn { font: 700 12px var(--f-body); color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums }
+.v-suivi .sv-gh .hint { margin: 0 0 0 auto }
+.v-suivi .sv-head, .v-suivi .sv-row { display: grid; grid-template-columns: minmax(180px, 1.35fr) repeat(6, minmax(66px, .62fr)) minmax(170px, 1.7fr) 30px; gap: 14px; align-items: center; padding: 11px 18px }
+.v-suivi .sv-head { padding-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font: 600 10.5px var(--f-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.v-suivi .sv-head .n { text-align: right }
+.v-suivi .sv-row { cursor: pointer; border-top: 1px solid var(--line); transition: background .15s }
+.v-suivi .sv-list .sv-row:first-child { border-top: 0 }
+.v-suivi .sv-row:hover { background: color-mix(in srgb, var(--surface-2) 65%, transparent) }
+.v-suivi .sv-row.inact { opacity: .62 }
+.v-suivi .sv-ks { display: contents }
+.v-suivi .sv-who { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.v-suivi .sv-who .av { width: 34px; height: 34px; font-size: 12px }
+.v-suivi .sv-wn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0 }
+.v-suivi .sv-wn b { font-weight: 700; font-size: 14px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.v-suivi .sv-wn small { color: var(--muted); font-size: 11.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.v-suivi .sv-rev { font-size: 11px; font-weight: 700; color: var(--warn); background: var(--warn-soft); padding: 1px 8px; border-radius: 999px; white-space: nowrap; margin-top: 2px }
+.v-suivi .sv-rev.late { color: var(--bad); background: var(--bad-soft) }
+.v-suivi .sv-k { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 0; text-align: right }
+.v-suivi .sv-k b { font-weight: 700; font-size: 14px; white-space: nowrap }
+.v-suivi .sv-k small { font-size: 11px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.v-suivi .sv-k small .delta { font-size: 11px }
+.v-suivi .sv-k.z b { color: var(--muted); font-weight: 600 }
+.v-suivi .sv-last { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.v-suivi .sv-lt { font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word }
+.v-suivi .sv-last small { font-size: 11px; color: var(--muted) }
+.v-suivi .sv-chev { all: unset; box-sizing: border-box; cursor: pointer; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--muted) }
+.v-suivi .sv-chev svg { width: 16px; height: 16px; transform: rotate(-90deg) }
+.v-suivi .sv-chev:hover { background: var(--surface-2); color: var(--fg) }
+.v-suivi .sv-chev:focus-visible { outline: 2px solid var(--accent) }
+.v-suivi .sv-more { display: flex; justify-content: center; padding: 2px 0 8px }
+@media (max-width: 1180px) {
+  .v-suivi .sv-head { display: none }
+  .v-suivi .sv-row { grid-template-columns: minmax(0, 1fr) 30px; grid-template-areas: "who chev" "ks ks" "last last"; gap: 10px 12px; padding: 14px 16px }
+  .v-suivi .sv-who { grid-area: who } .v-suivi .sv-chev { grid-area: chev; align-self: start }
+  .v-suivi .sv-ks { grid-area: ks; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2) }
+  .v-suivi .sv-k { align-items: flex-start; text-align: left }
+  .v-suivi .sv-k::before { content: attr(data-l); font: 600 10px var(--f-body); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 1px }
+  .v-suivi .sv-last { grid-area: last }
+}
+@media (max-width: 600px) {
+  .v-suivi .sv-gh { padding: 12px 14px; flex-wrap: wrap }
+  .v-suivi .sv-gh .hint { margin: 0; flex-basis: 100% }
+  .v-suivi .sv-row { padding: 13px 14px }
+  .v-suivi .sv-ks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px }
+  .v-suivi .sv-flt { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none }
+  .v-suivi .sv-flt::-webkit-scrollbar { display: none }
+  .v-suivi .sv-chip { flex: none }
+}
+/* fiche de suivi */
+.modal.sv-modal { width: min(720px, 100%); gap: 20px }
+.sv-mh .av { width: 40px; height: 40px; font-size: 14px }
+.sv-mh h2 { margin: 0; font-size: 19px }
+.sv-mh small { white-space: normal }
+.sv-sec { display: flex; flex-direction: column; gap: 10px }
+.sv-sh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font: 600 11.5px var(--f-body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+.sv-sh small { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px }
+.sv-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px }
+.sv-pick button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 84px; padding: 12px 8px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface); text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.25; color: color-mix(in srgb, var(--fg) 80%, var(--muted)); transition: border-color .15s, background .15s, box-shadow .15s }
+.sv-pick button:hover { border-color: color-mix(in srgb, var(--c) 50%, var(--line)); color: var(--fg) }
+.sv-pick button[aria-checked="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 15%, var(--surface)); box-shadow: inset 0 0 0 1px var(--c); color: var(--fg); font-weight: 700 }
+.sv-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.sv-pe { font-size: 22px; line-height: 1 }
+.sv-revf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); font-size: 13px; font-weight: 600 }
+.sv-revf input { width: 170px }
+.sv-revf small { color: var(--warn); font-weight: 700; font-size: 12.5px }
+.sv-kg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.sv-kc { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface) }
+.sv-kc > span { font: 600 10.5px var(--f-body); text-transform: uppercase; letter-spacing: .05em; color: var(--muted) }
+.sv-kc b { font-size: 18px; font-weight: 700; letter-spacing: -.01em }
+.sv-kc b .sv-of { font-size: 12px; font-weight: 600; color: var(--muted) }
+.sv-kc small { font-size: 11.5px; color: var(--muted); line-height: 1.35 }
+.sv-kc small .delta { font-size: 11.5px }
+.sv-add { display: flex; gap: 8px; align-items: flex-end }
+.sv-add textarea { flex: 1; min-height: 46px }
+.sv-empty { margin: 2px 0 0 }
+.sv-tl { list-style: none; margin: 4px 0 0; padding: 0 }
+.sv-n { position: relative; margin-left: 6px; padding: 2px 0 14px 18px; border-left: 2px solid var(--line) }
+.sv-n:last-child { padding-bottom: 2px; border-left-color: transparent }
+.sv-n::before { content: ''; position: absolute; left: -7px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent) }
+.sv-n.st::before { border-color: var(--muted) }
+.sv-nh { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; font-size: 11.5px; font-weight: 600; color: var(--muted) }
+.sv-n p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word }
+.sv-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap }
+.sv-ar { margin: 0 7px; color: var(--muted) }
+.sv-del { all: unset; box-sizing: border-box; cursor: pointer; display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px; color: var(--muted); font-size: 12px; font-weight: 700 }
+.sv-del svg { width: 14px; height: 14px }
+.sv-del:hover { background: var(--surface-2); color: var(--bad) }
+.sv-del.on { background: var(--bad-soft); color: var(--bad) }
+.sv-del:focus-visible { outline: 2px solid var(--accent) }
+@media (max-width: 760px) {
+  .modal.sv-modal { gap: 18px }
+  .sv-pick { grid-template-columns: 1fr 1fr }
+  .sv-pick button { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 11px 12px; text-align: left; font-size: 13px }
+  .sv-pick button:last-child { grid-column: span 2 }
+  .sv-pe { font-size: 18px }
+  .sv-kg { grid-template-columns: 1fr 1fr }
+  .sv-add { flex-direction: column; align-items: stretch }
+}
 </style>
 </head>
 <body>
@@ -3381,7 +3501,7 @@ const CHATTER_COLORS = ['#6C4FB3', '#B4235A', '#1F7A8C', '#A6612A', '#3F7D3A', '
 
 /* ================= état ================= */
 const S = {
-  chatters: {}, models: {}, platforms: {}, days: {}, plan: {}, att: {}, offs: {}, payouts: {}, penalties: {}, primes: {}, reattrib: {}, wallets: {},
+  chatters: {}, models: {}, platforms: {}, days: {}, plan: {}, att: {}, offs: {}, payouts: {}, penalties: {}, primes: {}, reattrib: {}, wallets: {}, suivi: {},
   settings: { eurUsd: 1.12, dayOffQuota: 3 },
   loaded: {}, live: false, canWrite: true, loadStart: '',
   tab: 'dash',
@@ -3591,7 +3711,7 @@ async function connect() {
   try { downloads = window.claude && await window.claude.use('downloads'); } catch (e) { downloads = null; }
   }
   try { const user = window.claude && await window.claude.use('user'); if (user && user.can) { const w = await user.can('data.write'); if (w === false) S.canWrite = false; } } catch (e) {}
-  ['chatters', 'models', 'platforms', 'offs', 'payouts', 'penalties', 'primes', 'primesLive', 'reattrib', 'wallets'].forEach(n => subColl(n, n, c => c));
+  ['chatters', 'models', 'platforms', 'offs', 'payouts', 'penalties', 'primes', 'primesLive', 'reattrib', 'wallets', 'suivi'].forEach(n => subColl(n, n, c => c));
   db.doc('config/settings').onSnapshot(s => { if (s.exists) S.settings = { ...S.settings, ...s.data() }; S.loaded.settings = true; schedule(); }, onErr);
   db.doc('config/perso').onSnapshot(s => { S.perso = s.exists ? s.data() : {}; schedule(); }, onErr);
   db.doc('config/access').onSnapshot(s => { S.access = s.exists ? s.data() : {}; schedule(); }, onErr);
@@ -3861,8 +3981,9 @@ const ICONS = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 };
-const TABS = [['dash', 'Tableau de bord'], ['plan', 'Planning'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes / Pénalités'], ['team', 'Équipe']];
+const TABS = [['dash', 'Tableau de bord'], ['plan', 'Planning'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes / Pénalités'], ['team', 'Équipe'], ['suivi', 'Suivi des chatteurs']];
 ICONS.bonus = ICONS.gift;
+ICONS.suivi = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.5 0 2.9.4 4 1.1M15 18l2.2 2.2L21.5 16"/></svg>';
 // sous-onglets de Planning, accessibles directement depuis le menu
 const PL_SUBS = [['att', 'Pointage'], ['off', 'Day off']];
 // onglets affichés en retrait sous l'onglet précédent (Paies sous Ventes)
@@ -3870,8 +3991,8 @@ const SUB_TABS = ['pay', 'bonus'];
 // onglets du bas du menu, juste au-dessus du choix du thème
 const FOOT_TABS = [['perso', 'Revenu perso']];
 // accès par onglet, réglé dans « Gérer les accès » : config/access.tabs[onglet] = e-mails autorisés (liste vide = tous les membres)
-const ACCESS_KEYS = [['dash', 'Tableau de bord'], ['plan', 'Planning'], ['off', 'Day off'], ['att', 'Pointage'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes/Pénalités'], ['team', 'Équipe'], ['perso', 'Revenu perso'], ['access', 'Gérer les accès']];
-const accList = k => { const t = S.access?.tabs || {}; const l = Array.isArray(t[k]) ? t[k] : k === 'perso' && Array.isArray(S.access?.perso) ? S.access.perso : k === 'bonus' && Array.isArray(t.pay) ? t.pay : []; return l.map(x => String(x).toLowerCase()); };
+const ACCESS_KEYS = [['dash', 'Tableau de bord'], ['plan', 'Planning'], ['off', 'Day off'], ['att', 'Pointage'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes/Pénalités'], ['team', 'Équipe'], ['suivi', 'Suivi des chatteurs'], ['perso', 'Revenu perso'], ['access', 'Gérer les accès']];
+const accList = k => { const t = S.access?.tabs || {}; const l = Array.isArray(t[k]) ? t[k] : k === 'perso' && Array.isArray(S.access?.perso) ? S.access.perso : k === 'bonus' && Array.isArray(t.pay) ? t.pay : k === 'suivi' && Array.isArray(t.team) ? t.team : []; return l.map(x => String(x).toLowerCase()); };
 const canSee = k => !S.me || !accList(k).length || accList(k).includes(S.me);
 const viewKey = () => S.tab === 'plan' ? (plIsSub() ? S.pl.mode : 'plan') : S.tab;
 // onglet affiché non autorisé : on bascule sur le premier autorisé (false s'il n'y en a aucun)
@@ -3898,7 +4019,7 @@ $('#nav').onclick = $('#mnav').onclick = $('#navFoot').onclick = e => {
 
 // menu de gauche : Tableau de bord et Revenu perso en haut, puis des groupes repliables (retenus sur cet appareil)
 const NAV_GROUPS = [
-  { g: 'gestion', l: 'Gestion', icon: 'gest', items: [['plan', 'Planning', ''], ['plan', 'Pointage', 'att'], ['plan', 'Day off', 'off'], ['team', 'Équipe', '']] },
+  { g: 'gestion', l: 'Gestion', icon: 'gest', items: [['plan', 'Planning', ''], ['plan', 'Pointage', 'att'], ['plan', 'Day off', 'off'], ['team', 'Équipe', ''], ['suivi', 'Suivi des chatteurs', '']] },
   { g: 'ventes', l: 'Ventes & paies', icon: 'cash', items: [['sales', 'Ventes/Import', ''], ['pay', 'Paies', ''], ['bonus', 'Primes / Pénalités', '']] },
 ];
 const navClosed = () => { try { return JSON.parse(localStorage.getItem('kl_navc') || '{}') || {}; } catch (e) { return {}; } };
@@ -3967,7 +4088,7 @@ const MOBI = {
 };
 // les 3 onglets de la barre : Accueil, Pointage, Ventes (ou les suivants si l'accès manque)
 const MOB_TABS = [['dash', '', 'Accueil'], ['plan', 'att', 'Pointage'], ['sales', '', 'Ventes'], ['plan', '', 'Planning'], ['pay', '', 'Paies'], ['team', '', 'Équipe'], ['plan', 'off', 'Day off'], ['perso', '', 'Revenu']];
-const MOB_COL = { dash: '#6C8CF5', plan: '#E0A23B', att: '#3FB27F', off: '#E26D5A', sales: '#3D9BE9', pay: '#9C7CF0', bonus: '#3FB27F', team: '#E05A9A', perso: '#E8B04A', access: '#8D8D99', theme: '#8D8D99', logout: '#E26D5A' };
+const MOB_COL = { dash: '#6C8CF5', plan: '#E0A23B', att: '#3FB27F', off: '#E26D5A', sales: '#3D9BE9', pay: '#9C7CF0', bonus: '#3FB27F', team: '#E05A9A', suivi: '#7A5BC4', perso: '#E8B04A', access: '#8D8D99', theme: '#8D8D99', logout: '#E26D5A' };
 const mobCur = (k, pm) => k === 'plan' ? S.tab === 'plan' && (pm ? S.pl.mode === pm : !plIsSub()) : S.tab === k;
 function mobShell() {
   const tabs = MOB_TABS.filter(([k, pm]) => canSee(pm || k)).slice(0, 3);
@@ -3985,7 +4106,7 @@ function mobGo(k, pm) {
 const mobSheet = (title, body) => modal(`<div class="modal-h"><h2>${title}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>${body}`, 'sm sheet-menu');
 // Menu : toutes les pages en tuiles, plus le thème (et les accès / la déconnexion sur le vrai site)
 function mobMenu() {
-  const its = [['dash', '', 'Tableau de bord'], ['plan', '', 'Planning'], ['plan', 'att', 'Pointage'], ['plan', 'off', 'Day off'], ['sales', '', 'Ventes / Import'], ['pay', '', 'Paies'], ['bonus', '', 'Primes / Pénalités'], ['team', '', 'Équipe'], ['perso', '', 'Revenu perso']].filter(([k, pm]) => canSee(pm || k));
+  const its = [['dash', '', 'Tableau de bord'], ['plan', '', 'Planning'], ['plan', 'att', 'Pointage'], ['plan', 'off', 'Day off'], ['sales', '', 'Ventes / Import'], ['pay', '', 'Paies'], ['bonus', '', 'Primes / Pénalités'], ['team', '', 'Équipe'], ['suivi', '', 'Suivi des chatteurs'], ['perso', '', 'Revenu perso']].filter(([k, pm]) => canSee(pm || k));
   const tile = (attrs, ic, l, c, on) => `<button type="button" class="mm-t ${on ? 'on' : ''}" ${attrs} style="--c:${c}"><span class="mm-i">${ic}</span><span>${l}</span></button>`;
   let h = its.map(([k, pm, l]) => tile(`data-mnav="${k}" ${pm ? `data-pm="${pm}"` : ''}`, pm ? ICONS[pm] : ICONS[k], l, MOB_COL[pm || k], mobCur(k, pm))).join('');
   const acc = $('#access'), out = $('#logout'); const dk = themeNow() === 'dark';
@@ -4047,7 +4168,7 @@ function render() {
   const sx = window.scrollY;
   v.className = 'v-' + S.tab;
   // si un onglet plante, on le dit clairement (avec l'erreur) au lieu de laisser l'écran précédent
-  try { ({ dash: viewDash, plan: viewPlan, sales: viewSales, pay: viewPay, bonus: viewBonus, team: viewTeam, perso: viewPerso })[S.tab](); }
+  try { ({ dash: viewDash, plan: viewPlan, sales: viewSales, pay: viewPay, bonus: viewBonus, team: viewTeam, suivi: viewSuivi, perso: viewPerso })[S.tab](); }
   catch (err) {
     console.error(err);
     const where = String(err && err.stack || '').split('\n').slice(1, 3).map(x => x.trim().replace(/\(?(https?|file):[^)]*\/([^/)]+)\)?/g, '$2')).join(' ← ');
@@ -4935,6 +5056,202 @@ function wyModal(o = {}) {
   });
   wyM = draw; draw();
 }
+
+
+/* ================= SUIVI DES CHATTEURS (v81) ================= */
+// Kéoni (13 déc. 2026) : un statut par chatteur, du top à « à virer », et des remarques, pour savoir qui garder et qui changer.
+// suivi/<chatterId> = { name, status, statusAt, statusBy, review (fin de la dernière chance),
+//   notes: { id: { at, by, text } (remarque) | { at, by, kind: 'st', from, to } (changement de statut) | null (effacée) } }
+const SV = [
+  { k: 'top', e: '🏆', l: 'Top chatteur', g: 'Top chatteurs', s: 'Top', c: 'var(--sv-top)' },
+  { k: 'bon', e: '👍', l: 'Bon chatteur', g: 'Bons chatteurs', s: 'Bon', c: 'var(--good)' },
+  { k: 'moyen', e: '😐', l: 'Chatteur moyen', g: 'Chatteurs moyens', s: 'Moyen', c: 'var(--info)' },
+  { k: 'nul', e: '⚠️', l: 'Chatteur nul · dernière chance', g: 'Chatteurs nuls · dernière chance', s: 'Dernière chance', c: 'var(--warn)' },
+  { k: 'virer', e: '⛔', l: 'Chatteur à virer', g: 'Chatteurs à virer', s: 'À virer', c: 'var(--bad)' },
+];
+const SV_NONE = { k: '', e: '', l: 'Pas encore noté', g: 'Pas encore notés', s: 'Pas noté', c: 'var(--muted)' };
+const SV_DAYS = 14; // durée proposée pour une dernière chance
+const svOf = k => SV.find(x => x.k === k) || SV_NONE;
+const svState = () => (S.sv ||= { m: today().slice(0, 7), f: lsGet('kl_svf', 'all'), inact: false });
+const svDoc = cid => S.suivi?.[cid] || {};
+const svSt = cid => svOf(svDoc(cid).status);
+const svNotes = cid => Object.entries(svDoc(cid).notes || {}).filter(([, n]) => n && n.at).map(([id, n]) => ({ id, ...n })).sort((a, b) => num(b.at) - num(a.at));
+const svBy = by => by ? esc(String(by).split('@')[0]) : '';
+const svWhen = t => { const d = new Date(num(t)), x = iso(d); return `${x === today() ? "aujourd'hui" : x === addDays(today(), -1) ? 'hier' : dShort(x)} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}`; };
+const svPill = k => { const o = svOf(k); return `<span class="sv-pill" style="--c:${o.c}">${o.e ? o.e + ' ' : ''}${esc(o.s)}</span>`; };
+const svRev = cid => { const d = svDoc(cid); return d.status === 'nul' && d.review ? d.review : ''; };
+const svRevTxt = r => { const n = Math.round((parse(r) - parse(today())) / 864e5); return n < 0 ? `finie le ${dShort(r)}` : n === 0 ? "se termine aujourd'hui" : `jusqu'au ${dShort(r)} · J-${n}`; };
+const svLeft = r => { const n = Math.round((parse(r) - parse(today())) / 864e5); return n < 0 ? `finie depuis ${-n} jour${plS(-n)}` : n === 0 ? "se termine aujourd'hui" : `dans ${n} jour${plS(n)}`; };
+const svOrd = n => n === 1 ? '1<sup>er</sup>' : n + '<sup>e</sup>';
+// shift habituel et modèles (planning habituel, sinon la fiche)
+function svHab(cid) {
+  const c = S.chatters[cid] || {}, tp = S.tpl ? planOf(TPL).filter(x => x.chatterId === cid) : [];
+  const slots = tp.length ? [...new Set(tp.map(x => x.slot))].sort((a, b) => slotIdx(a) - slotIdx(b)) : habSlots(c.shift);
+  const accts = tp.length ? tp.flatMap(x => x.accts || []) : (c.shift?.accts || []);
+  const ms = [...new Set(accts.map(k => splitAcct(k).modelId))].filter(m => S.models[m]).map(mName);
+  return [slots.map(slotL).join(' + '), ms.join(', ')].filter(Boolean).join(' · ') || 'Pas de shift habituel';
+}
+// chiffres du mois de chaque chatteur : ventes de l'app (CA net en €), pointage, pénalités, Wysper (Telegram)
+function svStats(m) {
+  const from = m + '-01', end = monthEnd(from), td = today(), to = end < td ? end : td, rate = num(S.settings.eurUsd);
+  // évolution : contre le même nombre de jours au début du mois d'avant
+  const pf = addMonths(from, -1), pe = monthEnd(pf), pt0 = addDays(pf, Number(to.slice(8, 10)) - 1), pt = pt0 > pe ? pe : pt0;
+  const keep = ENT_M; ENT_M = null;
+  let cur, prev;
+  try { cur = groupBy(entries(from, to), 'chatterId'); prev = groupBy(entries(pf, pt), 'chatterId'); } finally { ENT_M = keep; }
+  const att = groupBy(attIn(from, to), 'chatterId'), pens = groupBy(penMonth(m).filter(p => p.cid), 'cid'), wy = wyChatStats(from, to) || {};
+  const out = {};
+  Object.keys(S.chatters).forEach(cid => {
+    const a = agg(cur[cid] || [], rate, 'EUR'), p = agg(prev[cid] || [], rate, 'EUR'), l = att[cid] || [], pl = pens[cid] || [], w = wy[cid];
+    const ab = l.filter(x => x.status === 'absent').length;
+    out[cid] = { net: a.net, shifts: a.shifts, per: a.shifts ? a.net / a.shifts : null, prev: p.net,
+      att: { n: l.length, ab, ret: l.filter(x => x.status === 'retard').length, cp: l.filter(x => x.status === 'coupure').length, rate: l.length ? (l.length - ab) / l.length * 100 : null },
+      pen: { n: pl.length, eur: r2(pl.reduce((s, x) => s + (curOfP(x) === 'EUR' ? num(x.amount) : 0), 0)) },
+      wy: w ? { rate: wyRate(w), rt: wyRt(w) } : null };
+  });
+  // rang au CA net du mois, parmi ceux qui ont vendu
+  const rk = Object.keys(out).filter(c => out[c].net > 0).sort((a, b) => out[b].net - out[a].net);
+  rk.forEach((c, i) => { out[c].rank = i + 1; });
+  return { by: out, n: rk.length, from, to, pf, pt, full: to === end };
+}
+const svSpan = st => st.full ? 'mois entier' : `du 1er au ${dShort(st.to)}`;
+function viewSuivi() {
+  const V = svState(), m = V.m, cur = today().slice(0, 7);
+  $('#sub').textContent = 'Un statut et des remarques par chatteur, à côté de ses chiffres du mois';
+  $('#tools').innerHTML = `<div class="stepper"><button class="navstep" type="button" data-act="svPrev" aria-label="Mois précédent">‹</button><span class="lbl">${esc(cap(fd(m + '-01', { month: 'long', year: 'numeric' })))}</span><button class="navstep" type="button" data-act="svNext" aria-label="Mois suivant" ${m >= cur ? 'disabled' : ''}>›</button>${m === cur ? '' : '<button class="navstep pay-home" type="button" data-act="svHome">Ce mois</button>'}</div>`;
+  const all = sortedBy(S.chatters), act = all.filter(c => c.active !== false), inact = all.filter(c => c.active === false);
+  if (!all.length) { $('#view').innerHTML = `<div class="card empty"><h3>Aucun chatteur</h3><p>Ajoute tes chatteurs dans l'onglet Équipe.</p></div>`; return; }
+  const shown = V.inact ? all : act, st = svStats(m), B = st.by;
+  const cnt = k => shown.filter(c => svSt(c.id).k === k).length;
+  const f = V.f === 'none' || SV.some(x => x.k === V.f) ? V.f : 'all';
+  const chip = (k, e, l, n, c) => `<button type="button" class="sv-chip" data-act="svF" data-v="${k}" aria-pressed="${f === k}" style="--c:${c}">${e ? `<span aria-hidden="true">${e}</span>` : ''}${esc(l)}<b>${n}</b></button>`;
+  let h = `<div class="sv-flt" role="group" aria-label="Filtrer par statut">${chip('all', '', 'Tous', shown.length, 'var(--accent)')}${SV.map(x => chip(x.k, x.e, x.s, cnt(x.k), x.c)).join('')}${cnt('') || f === 'none' ? chip('none', '', SV_NONE.s, cnt(''), 'var(--muted)') : ''}</div>`;
+  // dernières chances qui se terminent (dans 3 jours ou moins, ou déjà finies)
+  const revs = act.map(c => ({ c, r: svRev(c.id) })).filter(x => x.r && x.r <= addDays(today(), 3)).sort((a, b) => a.r.localeCompare(b.r));
+  if (revs.length) h += `<div class="sv-alert" role="status"><span class="sv-al-i" aria-hidden="true">⏳</span><div><b>Dernière chance à revoir</b><p>${revs.map(({ c, r }) => `<button type="button" class="sv-al-n" data-act="svOpen" data-id="${c.id}">${esc(cName(c.id))}</button> ${esc(svRevTxt(r))}`).join('<span class="sv-al-s">·</span>')}</p></div></div>`;
+  const keys = f === 'all' ? [...SV.map(x => x.k), ''] : [f === 'none' ? '' : f];
+  const by = groupBy(shown, c => svSt(c.id).k);
+  const order = (a, b) => (B[b.id]?.net || 0) - (B[a.id]?.net || 0) || cName(a.id).localeCompare(cName(b.id), 'fr');
+  const head = `<div class="sv-head" aria-hidden="true"><span>Chatteur</span><span class="n">CA net</span><span class="n">Par shift</span><span class="n">Présence</span><span class="n">Pénalités</span><span class="n">Déblocage</span><span class="n">Réponse</span><span>Dernière remarque</span><span></span></div>`;
+  const secs = keys.map(k => {
+    const l = (by[k] || []).sort(order); if (!l.length) return '';
+    const o = svOf(k);
+    return `<section class="card sv-grp ${k ? '' : 'none'}" style="--c:${o.c}"><div class="sv-gh">${o.e ? `<span class="sv-ge" aria-hidden="true">${o.e}</span>` : ''}<h2>${esc(o.g)}</h2><span class="sv-gn">${l.length}</span>${k ? '' : '<p class="hint">Ouvre un chatteur pour lui donner un statut.</p>'}</div>${head}<div class="sv-list" role="list">${l.map(c => svRow(c, B, st.n)).join('')}</div></section>`;
+  }).join('');
+  h += `<p class="hint sv-src">Chiffres ${esc(bonMo(m).dmo)} (${esc(svSpan(st))}) : ventes de l'app, Pointage, pénalités Discord et Wysper pour Telegram. L'évolution du CA compare au même nombre de jours ${esc(bonMo(st.pf.slice(0, 7)).dmo)}.</p>`;
+  h += secs || `<div class="card empty"><h3>Personne ici</h3><p>Aucun chatteur avec ce statut${V.inact ? '' : ' parmi les actifs'}.</p></div>`;
+  if (inact.length) h += `<div class="sv-more"><button class="btn sm" type="button" data-act="svInact">${V.inact ? 'Cacher les inactifs' : inact.length > 1 ? `Voir aussi les ${inact.length} inactifs` : "Voir aussi l'inactif"}</button></div>`;
+  $('#view').innerHTML = h;
+}
+function svRow(c, B, n) {
+  const x = B[c.id] || {}, a = x.att || {}, r = svRev(c.id), last = svNotes(c.id).find(z => !z.kind), nm = esc(cName(c.id));
+  const no = '<span class="muted">–</span>';
+  const cell = (l, v, sub = '', z = false) => `<span class="sv-k ${z ? 'z' : ''}" data-l="${l}"><b class="tn">${v}</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
+  const att = !a.n ? '' : a.ret && a.ab ? `${a.ret} ret. · ${a.ab} abs.` : a.ret ? `${a.ret} retard${plS(a.ret)}` : a.ab ? `${a.ab} absence${plS(a.ab)}` : 'rien à redire';
+  return `<div class="sv-row ${c.active === false ? 'inact' : ''}" role="listitem" data-act="svOpen" data-id="${c.id}">
+    <span class="sv-who"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="sv-wn"><b title="${nm}">${nm}</b><small>${esc(svHab(c.id))}</small>${r ? `<span class="sv-rev ${r < today() ? 'late' : ''}">⏳ ${esc(svRevTxt(r))}</span>` : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</span></span>
+    <span class="sv-ks">
+      ${cell('CA net', x.net ? fmt0(x.net, 'EUR') : no, x.net && x.prev ? dlt(x.net, x.prev) : '')}
+      ${cell('Par shift', x.per != null ? fmt0(x.per, 'EUR') : no, x.shifts ? `${x.shifts} shift${plS(x.shifts)}${x.rank ? ` · ${svOrd(x.rank)}/${n}` : ''}` : '')}
+      ${cell('Présence', a.n ? Math.round(a.rate) + ' %' : no, att)}
+      ${cell('Pénalités', x.pen?.n || '0', x.pen?.eur ? '−' + esc(paE(x.pen.eur)) : '', !x.pen?.n)}
+      ${cell('Déblocage', x.wy?.rate != null ? pct(x.wy.rate) : no)}
+      ${cell('Réponse', x.wy?.rt != null ? wyDur(x.wy.rt) : no)}
+    </span>
+    <span class="sv-last">${last ? `<span class="sv-lt">${esc(last.text)}</span><small>${esc(svWhen(last.at))}${last.by ? ' · ' + svBy(last.by) : ''}</small>` : '<span class="sv-lt muted">Pas encore de remarque</span>'}</span>
+    <button class="sv-chev" type="button" data-act="svOpen" data-id="${c.id}" aria-label="Ouvrir le suivi de ${nm}">${payIc.chev}</button>
+  </div>`;
+}
+HOOK.act.svPrev = () => { const V = svState(); V.m = addMonths(V.m + '-01', -1).slice(0, 7); render(); };
+HOOK.act.svNext = () => { const V = svState(), n = addMonths(V.m + '-01', 1).slice(0, 7); if (n <= today().slice(0, 7)) { V.m = n; render(); } };
+HOOK.act.svHome = () => { svState().m = today().slice(0, 7); render(); };
+HOOK.act.svF = el => { const V = svState(); V.f = el.dataset.v; lsSet('kl_svf', V.f); render(); };
+HOOK.act.svInact = () => { const V = svState(); V.inact = !V.inact; render(); };
+HOOK.act.svOpen = el => svOpen(el.dataset.id);
+// écriture : affichée tout de suite, puis enregistrée (fusion : les autres champs et remarques restent)
+const svChain = {};
+async function svWrite(cid, patch) {
+  if (!S.canWrite) return guard(() => {});
+  const was = S.suivi?.[cid] || {};
+  const merged = { ...was, ...patch, name: cName(cid), notes: { ...(was.notes || {}), ...(patch.notes || {}) } };
+  S.suivi = { ...S.suivi, [cid]: merged }; schedule();
+  const run = async () => {
+    const ref = db.doc('suivi/' + cid), snap = await ref.get();
+    if (snap.exists) await ref.update({ ...patch, name: cName(cid) });
+    else await ref.set(JSON.parse(JSON.stringify(merged, (k, v) => v === null ? undefined : v)));
+  };
+  const ok = await guard(() => (svChain[cid] = (svChain[cid] || Promise.resolve()).catch(() => {}).then(run)));
+  if (!ok) { try { const r = await db.doc('suivi/' + cid).get(); S.suivi = { ...S.suivi, [cid]: r.exists ? r.data() : {} }; } catch (e) {} schedule(); }
+  return ok;
+}
+function svSetStatus(cid, k) {
+  const d = svDoc(cid); if (d.status === k) return Promise.resolve(true);
+  const at = Date.now(), by = S.me || '';
+  const p = { status: k, statusAt: at, statusBy: by, notes: { [uid()]: { at, by, kind: 'st', from: d.status || '', to: k } } };
+  if (k === 'nul') p.review = d.review && d.review >= today() ? d.review : addDays(today(), SV_DAYS);
+  else if (d.review) p.review = null;
+  return svWrite(cid, p);
+}
+// fiche de suivi : statut, chiffres du mois, remarques et historique
+function svOpen(cid) {
+  if (!S.chatters[cid]) return;
+  const m = svState().m, ui = { del: null, draft: '' };
+  const o = modal('', 'sv-modal'), box = $('.modal', o);
+  const draw = () => {
+    const d = svDoc(cid), st = svStats(m), x = st.by[cid] || {}, a = x.att || {}, notes = svNotes(cid), nm = esc(cName(cid));
+    const pl = S.primesLive?.[m], pr = paRows(pl).find(z => z.cid === cid), pmin = num(pl?.minDays);
+    const kc = (l, v, sub = '') => `<div class="sv-kc"><span>${l}</span><b class="tn">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const no = '<span class="muted">–</span>';
+    const attS = a.n ? [`${a.ret} retard${plS(a.ret)}`, `${a.ab} absence${plS(a.ab)}`, a.cp ? `${a.cp} coupure${plS(a.cp)}` : ''].filter(Boolean).join(' · ') : 'Pas de shift pointé';
+    box.innerHTML = `<div class="modal-h"><div class="who sv-mh"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><div style="min-width:0"><h2>${nm}</h2><small>${esc(svHab(cid))}</small></div></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
+      <div class="sv-sec"><div class="sv-sh">Statut${d.statusAt ? `<small>depuis ${esc(svWhen(d.statusAt).replace(/ à .*/, ''))}${d.statusBy ? ' · ' + svBy(d.statusBy) : ''}</small>` : '<small>pas encore noté</small>'}</div>
+        <div class="sv-pick" role="radiogroup" aria-label="Statut de ${nm}">${SV.map(z => `<button type="button" role="radio" aria-checked="${d.status === z.k}" data-svst="${z.k}" style="--c:${z.c}"><span class="sv-pe" aria-hidden="true">${z.e}</span><span>${esc(z.l)}</span></button>`).join('')}</div>
+        ${d.status === 'nul' ? `<label class="sv-revf"><span>Dernière chance jusqu'au</span><input type="date" data-svrev value="${esc(d.review || '')}"><small>${d.review ? esc(svLeft(d.review)) : ''}</small></label>` : ''}
+      </div>
+      <div class="sv-sec"><div class="sv-sh">Chiffres ${esc(bonMo(m).dmo)}<small>${esc(svSpan(st))}</small></div>
+        <div class="sv-kg">
+          ${kc('CA net', x.net ? fmt0(x.net, 'EUR') : no, x.net || x.prev ? `${x.prev ? dlt(x.net, x.prev) + ' ' : ''}<span>vs ${esc(fmt0(x.prev || 0, 'EUR'))} ${esc(bonMo(st.pf.slice(0, 7)).dmo.replace(/^de /, 'en ').replace(/^d’/, 'en '))}</span>` : '')}
+          ${kc('Par shift', x.per != null ? fmt0(x.per, 'EUR') : no, x.shifts ? `${x.shifts} shift${plS(x.shifts)}` : 'Aucune vente')}
+          ${kc('Classement', x.rank ? `${svOrd(x.rank)}<small class="sv-of"> / ${st.n}</small>` : no, 'au CA net du mois')}
+          ${kc('Présence', a.n ? Math.round(a.rate) + ' %' : no, attS)}
+          ${kc('Pénalités', x.pen?.n || '0', x.pen?.eur ? '−' + esc(paE(x.pen.eur)) + ' sur la paie' : 'aucune amende')}
+          ${kc('Déblocage', x.wy?.rate != null ? pct(x.wy.rate) : no, 'PPV payés · Wysper')}
+          ${kc('Réponse', x.wy?.rt != null ? wyDur(x.wy.rt) : no, 'temps médian · Wysper')}
+          ${kc('Primes', pr ? '+' + esc(paE(pr.total)) : no, !pr ? 'pas de chiffres du bot' : pr.elig ? 'au barème du mois' : pr.reach ? `si ${pmin} jours travaillés` : `moins de ${pmin} jours : pas de prime`)}
+        </div></div>
+      <div class="sv-sec"><div class="sv-sh">Remarques et historique</div>
+        <div class="sv-add"><textarea data-svtxt rows="2" placeholder="Ex : bon en vente mais trop lent à répondre le soir" aria-label="Nouvelle remarque">${esc(ui.draft)}</textarea><button class="btn primary" type="button" data-svadd ${ui.draft.trim() ? '' : 'disabled'}>Ajouter</button></div>
+        ${notes.length ? `<ol class="sv-tl">${notes.map(z => svNote(z, ui.del)).join('')}</ol>` : '<p class="hint sv-empty">Les remarques et les changements de statut s’affichent ici, du plus récent au plus ancien.</p>'}
+      </div>`;
+  };
+  box.addEventListener('click', e => {
+    const t = e.target;
+    const sb = t.closest('[data-svst]'); if (sb) { ui.del = null; svSetStatus(cid, sb.dataset.svst).then(() => box.isConnected && draw()); draw(); return; }
+    const ad = t.closest('[data-svadd]');
+    if (ad) {
+      const text = ui.draft.trim(); if (!text) return;
+      ui.draft = ''; ui.del = null; const at = Date.now();
+      svWrite(cid, { notes: { [uid()]: { at, by: S.me || '', text } } }).then(ok => { if (!ok) ui.draft = text; if (box.isConnected) draw(); });
+      draw(); $('[data-svtxt]', box)?.focus(); return;
+    }
+    const dl = t.closest('[data-svdel]');
+    if (dl) { const id = dl.dataset.svdel; if (ui.del === id) { ui.del = null; svWrite(cid, { notes: { [id]: null } }).then(() => box.isConnected && draw()); } else ui.del = id; draw(); return; }
+    if (ui.del && !t.closest('textarea,input')) { ui.del = null; draw(); }
+  });
+  box.addEventListener('input', e => { if (!e.target.matches('[data-svtxt]')) return; ui.draft = e.target.value; const b = $('[data-svadd]', box); if (b) b.disabled = !ui.draft.trim(); });
+  box.addEventListener('keydown', e => { if (e.target.matches('[data-svtxt]') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('[data-svadd]', box)?.click(); } });
+  box.addEventListener('change', e => { if (e.target.matches('[data-svrev]') && e.target.value) { svWrite(cid, { review: e.target.value }); draw(); } });
+  draw();
+  // pas de clavier qui s'ouvre tout seul sur téléphone : le focus va sur Fermer
+  box.tabIndex = -1; box.style.outline = 'none';
+  setTimeout(() => box.focus({ preventScroll: true }));
+}
+const svNote = (z, del) => {
+  const meta = `<span>${esc(svWhen(z.at))}${z.by ? ' · ' + svBy(z.by) : ''}</span>`;
+  if (z.kind === 'st') return `<li class="sv-n st"><div class="sv-nh">${meta}</div><p>${z.from ? svPill(z.from) + '<span class="sv-ar" aria-label="devient">→</span>' : 'Statut posé : '}${svPill(z.to)}</p></li>`;
+  const on = del === z.id;
+  return `<li class="sv-n"><div class="sv-nh">${meta}<button type="button" class="sv-del ${on ? 'on' : ''}" data-svdel="${z.id}" aria-label="${on ? 'Confirmer la suppression' : 'Supprimer cette remarque'}">${on ? 'Supprimer ?' : ICONS.trash}</button></div><p>${esc(z.text)}</p></li>`;
+};
 
 /* ================= PAIES ================= */
 /* pénalités saisies sur Discord (bouton Pénalités de #gestion), en €, retirées de la paie de leur quinzaine */
