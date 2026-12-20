@@ -1201,6 +1201,32 @@ tr.inact td { opacity: .55 }
 .v-plan .pv-rr > div { min-width: 0 }
 .v-plan .pv-dbl { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 5px; font: normal 800 10.5px var(--f-body, inherit); color: var(--s3); background: color-mix(in srgb, var(--s3) 14%, var(--surface)); vertical-align: 1px }
 .v-plan .pv-offt { margin-left: 6px; color: var(--bad); font-size: 10.5px; font-weight: 700 }
+.v-plan .pl-subnav { margin-bottom: 14px }
+.v-plan .pl-subnav .seg button { display: inline-flex; align-items: center; gap: 7px }
+.v-plan .pl-dn { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--warn); color: #111; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center }
+.v-plan .pv-chg { display: inline-block; flex: none; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--warn); vertical-align: 2px }
+.v-plan .dd-card { padding: 12px 14px; margin-bottom: 14px }
+.v-plan .dd-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 2px 8px }
+.v-plan .dd-h b { font-size: 13.5px } .v-plan .dd-h small { color: var(--muted); font-size: 12px }
+.v-plan .dd-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px }
+.v-plan .dd-r { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--fg); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; transition: border-color .15s, background .15s }
+.v-plan .dd-r:hover { border-color: var(--line-2, var(--line)); background: var(--surface-3, var(--surface-2)) }
+.v-plan .dd-r:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.v-plan .dd-r > b { white-space: nowrap }
+.v-plan .dd-t { flex: none; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; font-style: normal; letter-spacing: .02em; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent) }
+.v-plan .dd-t.off { --c: var(--bad) } .v-plan .dd-t.out { --c: var(--muted) } .v-plan .dd-t.add { --c: var(--good) } .v-plan .dd-t.chg { --c: var(--warn) }
+.v-plan .dd-x { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; margin-left: auto; justify-content: flex-end }
+.v-plan .dd-x small { color: var(--muted); font-size: 11.5px }
+.v-plan .dd-ch { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-2, var(--fg)); font-size: 11.5px }
+.v-plan .dd-ch i { color: var(--muted); font-style: normal }
+.v-plan .dd-r .slp { font-size: 10.5px }
+.ps-modal .ps-dem { color: var(--warn); font-weight: 600 }
+.ps-modal .ps-warn { color: var(--bad); font-weight: 600 }
+@media (max-width: 760px) {
+  .v-plan .pl-subnav > .seg { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
+  .v-plan .pl-subnav > .seg button { justify-content: center; padding: 6px 4px }
+  .v-plan .dd-l { grid-template-columns: 1fr }
+}
 .v-plan .pv-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; margin-top: 8px; padding: 7px 9px; border: 1px dashed color-mix(in srgb, var(--warn) 60%, var(--line)); border-radius: 10px; background: var(--warn-soft); font: inherit; font-size: 12px; color: var(--fg); cursor: pointer; text-align: left }
 .v-plan .pv-gap b { color: var(--warn); font-size: 12px; margin-right: 2px }
 .v-plan .pv-add { width: 100%; margin-top: 8px; padding: 7px; border: 1px dashed var(--line); border-radius: 10px; background: none; color: var(--muted); font: 600 12.5px var(--f-body, inherit); cursor: pointer }
@@ -3811,15 +3837,18 @@ async function guard(fn, okMsg) {
 }
 // fusionne un patch {clé: objet | null} dans le champ map d'un document daté (days, plan, att)
 const chains = {};
-function writeMap(coll, date, field, patch) {
+function writeMap(coll, date, field, patch, o = {}) {
   if (coll === 'plan' && date === TPL) return tplWrite(patch);
   const k = coll + '/' + date;
+  // « Organiser demain » : les chatteurs changés ce jour-là ne suivent plus le planning de base pour ce jour (org.c)
+  const org = !o.noOrg && coll === 'plan' && S.pl.dem && date === demDate() ? [...new Set(Object.keys(patch).map(sid => patch[sid]?.chatterId || S.plan[date]?.shifts?.[sid]?.chatterId).filter(Boolean))] : [];
   const run = async () => {
     const ref = db.doc(k); const snap = await ref.get();
     if (!snap.exists) {
       const clean = {}; for (const x in patch) if (patch[x]) clean[x] = patch[x];
       if (Object.keys(clean).length) await ref.set({ date, [field]: clean });
     } else await ref.update({ [field]: patch });
+    if (org.length && (snap.exists || Object.values(patch).some(Boolean))) await ref.update({ org: { at: Date.now(), by: S.me || '', c: Object.fromEntries(org.map(c => [c, true])) } });
   };
   chains[k] = (chains[k] || Promise.resolve()).catch(() => {}).then(run);
   return chains[k];
@@ -5887,8 +5916,9 @@ function viewPlan() {
   if (!P.view) { let v = ''; try { v = localStorage.getItem('kl_plview') || ''; } catch (e) {} P.view = v === 'chat' ? 'chat' : 'acct'; }
   // Planning = le planning habituel, le même tous les jours (pas de date)
   if (!plIsSub()) {
-    P.mode = P.cal = 'day'; $('#sub').textContent = 'Le même planning tous les jours. Pour le shift en cours ou le suivant seulement, passe par Discord.'; $('#tools').innerHTML = '';
-    $('#view').innerHTML = accounts().length ? planBase() : `<div class="card empty"><h3>Aucun compte modèle</h3><p>Dans Équipe, ajoute tes modèles et coche les plateformes où elles sont présentes.</p><div class="acts"><button class="btn primary" type="button" data-act="goteam">Aller dans Équipe</button></div></div>`; plFit(); return;
+    P.mode = P.cal = 'day'; const dem = !!(P.dem && S.tpl), dd = demDate();
+    $('#sub').textContent = dem ? `Seulement pour demain, ${dLong(dd)} : le planning de base ne change pas.` : 'Le même planning tous les jours. Pour le shift en cours ou le suivant seulement, passe par Discord.'; $('#tools').innerHTML = '';
+    $('#view').innerHTML = accounts().length ? (S.tpl && S.loaded.tpl ? planTabs(dem, dd) : '') + planBase(dem ? dd : TPL) : `<div class="card empty"><h3>Aucun compte modèle</h3><p>Dans Équipe, ajoute tes modèles et coche les plateformes où elles sont présentes.</p><div class="acts"><button class="btn primary" type="button" data-act="goteam">Aller dans Équipe</button></div></div>`; plFit(); return;
   }
   let label, sub;
   if (P.mode === 'week') {
@@ -6563,9 +6593,9 @@ async function tplSpread(after, before) {
   const td = today();
   for (const d of daysIn(td, tplLast())) {
     const day = planOf(d); if (!day.length) continue;
-    const patch = {}; const used = new Set();
+    const patch = {}; const used = new Set(); const org = S.plan[d]?.org?.c || {};
     for (const sid in after) {
-      const a = after[sid], b = before[sid]; const cid = (a || b)?.chatterId; if (!cid || isOff(cid, d)) continue;
+      const a = after[sid], b = before[sid]; const cid = (a || b)?.chatterId; if (!cid || isOff(cid, d) || org[cid]) continue;
       if (d === td && ((b && slotStarted(d, b.slot)) || (a && slotStarted(d, a.slot)))) continue;
       const find = sl => day.find(s => !used.has(s.sid) && s.chatterId === cid && s.slot === sl && !(s.sid !== sid && s.sid in after));
       const cur = day.find(s => s.sid === sid) || (b && find(b.slot)) || (a && find(a.slot));
@@ -6599,6 +6629,67 @@ function tplSetChatter(cid, slots, accts) {
   cur.filter(s => !slots.includes(s.slot)).forEach(s => { patch[s.sid] = null; });
   slots.forEach(sk => { const old = cur.find(s => s.slot === sk); const same = old && [...(old.accts || [])].sort().join() === [...accts].sort().join(); if (same) return; patch[old ? old.sid : uid()] = tplFull({ slot: sk, chatterId: cid, accts, ...keepBoxes(old?.boxes, accts) }, old); });
   return Object.keys(patch).length ? tplWrite(patch) : Promise.resolve();
+}
+// « Organiser demain » : le prochain jour dont aucun shift n'a commencé (avant 2h, la nuit du jour même)
+const demDate = () => new Date().getHours() < 2 ? today() : addDays(today(), 1);
+const demDM = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+// ce qui change demain par rapport au planning de base, par chatteur :
+// { cid, k: 'off' | 'out' | 'add' | 'chg', b: lignes du planning de base, x: lignes de demain, what: ['slot', 'model', 'box'] }
+function demDiff(d) {
+  const base = {}, day = {};
+  planOf(TPL).forEach(s => { if (S.chatters[s.chatterId]?.active !== false) (base[s.chatterId] ||= []).push(s); });
+  planOf(d).forEach(s => (day[s.chatterId] ||= []).push(s));
+  const slots = l => [...new Set(l.map(s => s.slot))].sort((a, b) => slotIdx(a) - slotIdx(b));
+  const accts = l => [...new Set(l.flatMap(s => s.accts || []))].sort();
+  const boxes = l => JSON.stringify(Object.fromEntries(Object.entries(Object.assign({}, ...l.map(s => s.boxes || {}))).map(([m, v]) => [m, boxList(v)]).filter(([, v]) => v.length).sort()));
+  const out = [];
+  for (const cid of new Set([...Object.keys(base), ...Object.keys(day)])) {
+    const b = base[cid] || [], x = day[cid] || [];
+    if (!x.length) { out.push({ cid, k: isOff(cid, d) ? 'off' : 'out', b, x }); continue; }
+    if (!b.length) { out.push({ cid, k: 'add', b, x }); continue; }
+    const what = [];
+    if (slots(b).join() !== slots(x).join()) what.push('slot');
+    if (accts(b).join() !== accts(x).join()) what.push('model');
+    if (boxes(b) !== boxes(x)) what.push('box');
+    if (what.length) out.push({ cid, k: 'chg', b, x, what });
+  }
+  const ord = { off: 0, out: 1, add: 2, chg: 3 };
+  return out.sort((p, q) => ord[p.k] - ord[q.k] || String(cName(p.cid)).localeCompare(String(cName(q.cid)), 'fr'));
+}
+// demain redevient le planning de base (sans les day off ni les inactifs) et suit de nouveau ses changements
+async function demReset(d) {
+  const want = tplDay(d), day = planOf(d), patch = {};
+  day.forEach(s => { if (!(s.sid in want)) patch[s.sid] = null; });
+  Object.entries(want).forEach(([sid, e]) => { patch[sid] = tplFull(e, day.find(s => s.sid === sid)); });
+  if (Object.keys(patch).length) await writeMap('plan', d, 'shifts', patch, { noOrg: true });
+  if (S.plan[d] || Object.keys(patch).length) await db.doc('plan/' + d).update({ org: null });
+}
+HOOK.act.demReset = () => {
+  const d = demDate();
+  confirmBox(`Repartir du planning de base ?`, `Demain (${dLong(d)}) redevient le planning de base, sans les chatteurs en day off. Ce que tu as changé pour demain est effacé.`, 'Repartir', () => guard(() => demReset(d), 'Demain repart du planning de base'));
+};
+HOOK.seg.plDem = v => { S.pl.dem = v === 'dem'; };
+// une ligne de l'écart : « Will · day off », « Samuel : Soir → Aprem », « Yoavi : Anna → Axelle »
+function demDiffRow(r) {
+  const sl = l => [...new Set(l.map(s => s.slot))].sort((a, b) => slotIdx(a) - slotIdx(b));
+  const mods = l => [...new Set(l.flatMap(s => (s.accts || []).map(k => mName(splitAcct(k).modelId))))].join(' + ');
+  const slp = l => sl(l).map(k => slotPill(k)).join('');
+  const bxs = l => Object.entries(Object.assign({}, ...l.map(s => s.boxes || {}))).map(([m, v]) => [m, boxList(v)]).filter(([, v]) => v.length).map(([m, v]) => `${mName(m)} ${boxesL(v)}`).join(', ') || 'sans box';
+  const who = `<span class="av sm" style="background:${chatterColor(r.cid)}">${esc(initials(cName(r.cid)))}</span><b>${esc(cName(r.cid))}</b>`;
+  let tag, txt;
+  if (r.k === 'off') { tag = '<em class="dd-t off">Day off</em>'; txt = `${slp(r.b)}<small>pas là demain</small>`; }
+  else if (r.k === 'out') { tag = '<em class="dd-t out">Retiré</em>'; txt = `${slp(r.b)}<small>${esc(mods(r.b))}</small>`; }
+  else if (r.k === 'add') { tag = '<em class="dd-t add">Ajouté</em>'; txt = `${slp(r.x)}<small>${esc(mods(r.x))}</small>`; }
+  else {
+    tag = '<em class="dd-t chg">Changé</em>';
+    txt = r.what.map(w => w === 'slot' ? `<span class="dd-ch">${slp(r.b)}<i>→</i>${slp(r.x)}</span>` : w === 'model' ? `<span class="dd-ch">${esc(mods(r.b))}<i>→</i>${esc(mods(r.x))}</span>` : `<span class="dd-ch">${esc(bxs(r.b))}<i>→</i>${esc(bxs(r.x))}</span>`).join('');
+  }
+  return `<button type="button" class="dd-r" data-act="pvEd" data-c="${r.cid}" data-d="${demDate()}" ${r.x[0] ? `data-slot="${r.x[0].slot}"` : r.b[0] ? `data-slot="${r.b[0].slot}"` : ''} title="${esc(`Modifier ${cName(r.cid)} pour demain`)}">${who}${tag}<span class="dd-x">${txt}</span></button>`;
+}
+// onglets du Planning : planning de base / organiser demain (le nombre de changements sur l'onglet de demain)
+function planTabs(dem, d) {
+  const n = demDiff(d).length;
+  return `<div class="subnav pl-subnav">${seg('plDem', dem ? 'dem' : 'base', [['base', '<span class="dv-lg">Planning de base</span><span class="dv-sm">Planning de base</span>'], ['dem', `<span class="dv-lg">Organiser demain ${demDM(d)}</span><span class="dv-sm">Demain ${demDM(d)}</span>${n ? `<b class="pl-dn" title="${n} changement${plS(n)} par rapport au planning de base">${n}</b>` : ''}`]])}</div>`;
 }
 // les jours encore vides (aujourd'hui et les 13 suivants) se remplissent tout seuls depuis le planning
 let tplGenAt = '';
@@ -6672,20 +6763,26 @@ function dcShiftMsg() {
   return late ? `<div class="pl-msg warn dc-msg">${IC.alert}<span>Le bot n'a pas encore envoyé le shift. Vérifie qu'il tourne sur Railway.</span></div>`
     : `<div class="pl-msg info dc-msg">${IC.send}<span>Envoi en cours : le bot envoie ${p.slot ? 'le ' : ''}${esc(p.slot ? what.replace('Shift', 'shift') : 'le planning')} sur Discord d'ici quelques secondes.</span></div>`;
 }
-function planBase() {
-  const d = TPL, td = today();
+function planBase(d = TPL) {
+  const td = today(), dem = d !== TPL, offD = dem ? d : td;
   if (!S.loaded.tpl) return `<div class="card empty"><p class="muted">Chargement du planning…</p></div>`;
-  if (!S.tpl) return `<div class="card empty"><h3>Ton planning habituel</h3><p>Un seul planning, le même tous les jours : les shifts, les modèles et les box de chacun. Les jours se remplissent tout seuls à partir de lui (sauf les day off) ; sur Discord tu changes le shift en cours ou le suivant.</p><p>Pour commencer, pars du planning d'un jour qui est bon :</p>
+  if (!S.tpl && !dem) return `<div class="card empty"><h3>Ton planning habituel</h3><p>Un seul planning, le même tous les jours : les shifts, les modèles et les box de chacun. Les jours se remplissent tout seuls à partir de lui (sauf les day off) ; sur Discord tu changes le shift en cours ou le suivant.</p><p>Pour commencer, pars du planning d'un jour qui est bon :</p>
     <div class="acts"><select data-tplsrc aria-label="Jour de départ">${tplDayOpts()}</select><button class="btn primary" type="button" data-act="tplFrom" ${S.canWrite ? '' : 'disabled'}>Partir de ce jour</button></div></div>`;
   const by = pvSlots(d); const cnt = pvCount(d);
   const plan = planOf(d); const onIds = new Set(plan.map(s => s.chatterId));
-  const offT = [...new Set(offsOn(td).map(o => o.chatterId).filter(id => S.chatters[id]))];
-  const offN = [...new Set(offsOn(addDays(td, 1)).map(o => o.chatterId).filter(id => S.chatters[id]))];
-  const idle = activeChatters().filter(c => !onIds.has(c.id));
+  const offT = dem ? [] : [...new Set(offsOn(td).map(o => o.chatterId).filter(id => S.chatters[id]))];
+  const offN = [...new Set(offsOn(dem ? d : addDays(td, 1)).map(o => o.chatterId).filter(id => S.chatters[id]))];
+  const idle = activeChatters().filter(c => !onIds.has(c.id) && !(dem && isOff(c.id, d)));
   const dbl = [...onIds].filter(id => cnt(id) > 1).length;
-  const offTag = id => isOff(id, td) ? '<small class="pv-offt">off auj.</small>' : '';
-  let h = `<div class="card ps-bar"><div class="ps-stats">${pvStat(onIds.size, ` chatteur${plS(onIds.size)}`, 'var(--fg)')}${dbl ? pvStat(dbl, ` double${plS(dbl)} shift${plS(dbl)}`, 'var(--s3)') : ''}${pvStat(offT.length, ' day off aujourd\'hui', 'var(--bad)')}</div>
-    <div class="ps-acts"><button class="btn" type="button" data-act="dcShift" aria-haspopup="dialog" ${S.canWrite ? '' : 'disabled'}>${IC.send}Envoyer le shift<svg class="pl-agc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${plan.length ? `<button class="btn ghost pl-danger" type="button" data-act="tplClear" ${S.canWrite ? '' : 'disabled'}>Vider</button>` : ''}</div></div>${dcShiftMsg()}${plan.length ? '' : `<div class="card pl-msg info">${IC.calendar}<span>Le planning est vide : ajoute des chatteurs avec +, ou pars du planning d'un jour : <select data-tplsrc aria-label="Jour de départ">${tplDayOpts()}</select> <button class="btn sm primary" type="button" data-act="tplFrom" ${S.canWrite ? '' : 'disabled'}>Partir de ce jour</button></span></div>`}`;
+  const offTag = id => isOff(id, offD) ? `<small class="pv-offt">${dem ? 'day off' : 'off auj.'}</small>` : '';
+  const diff = dem ? demDiff(d) : []; const chg = new Set(diff.filter(r => r.k === 'add' || r.k === 'chg').map(r => r.cid));
+  const chgDot = id => chg.has(id) ? '<b class="pv-chg" title="Changé pour demain"></b>' : '';
+  let h = dem ? `<div class="card ps-bar"><div class="ps-stats">${pvStat(onIds.size, ` chatteur${plS(onIds.size)}`, 'var(--fg)')}${dbl ? pvStat(dbl, ` double${plS(dbl)} shift${plS(dbl)}`, 'var(--s3)') : ''}${pvStat(offN.length, ' day off demain', 'var(--bad)')}${pvStat(diff.length, ` changement${plS(diff.length)}`, diff.length ? 'var(--warn)' : 'var(--good)')}</div>
+    <div class="ps-acts">${diff.some(r => r.k !== 'off') ? `<button class="btn" type="button" data-act="demReset" ${S.canWrite ? '' : 'disabled'}>${IC.refresh}Repartir du planning de base</button>` : ''}</div></div>
+    <div class="card dd-card">${diff.length ? `<div class="dd-h"><b>Par rapport au planning de base</b><small>Clique sur un nom pour le changer</small></div><div class="dd-l">${diff.map(demDiffRow).join('')}</div>` : `<div class="pl-msg good">${IC.check}<span>Demain suit le planning de base${S.tpl ? '' : ' (pas encore de planning de base)'}. Change ce qu'il faut ci-dessous : seul demain sera touché.</span></div>`}</div>`
+    : `<div class="card ps-bar"><div class="ps-stats">${pvStat(onIds.size, ` chatteur${plS(onIds.size)}`, 'var(--fg)')}${dbl ? pvStat(dbl, ` double${plS(dbl)} shift${plS(dbl)}`, 'var(--s3)') : ''}${pvStat(offT.length, ' day off aujourd\'hui', 'var(--bad)')}</div>
+    <div class="ps-acts"><button class="btn" type="button" data-act="dcShift" aria-haspopup="dialog" ${S.canWrite ? '' : 'disabled'}>${IC.send}Envoyer le shift<svg class="pl-agc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${plan.length ? `<button class="btn ghost pl-danger" type="button" data-act="tplClear" ${S.canWrite ? '' : 'disabled'}>Vider</button>` : ''}</div></div>${dcShiftMsg()}`;
+  if (!dem) h += `${plan.length ? '' : `<div class="card pl-msg info">${IC.calendar}<span>Le planning est vide : ajoute des chatteurs avec +, ou pars du planning d'un jour : <select data-tplsrc aria-label="Jour de départ">${tplDayOpts()}</select> <button class="btn sm primary" type="button" data-act="tplFrom" ${S.canWrite ? '' : 'disabled'}>Partir de ce jour</button></span></div>`}`;
   // créneaux en lignes, modèles en colonnes ; box et modèle se changent d'un clic
   const accs = accounts(); const mods = sortedBy(S.models).filter(x => accs.some(k => k.modelId === x.id) && (x.active !== false || plan.some(s => (s.accts || []).some(k => splitAcct(k).modelId === x.id))));
   if (mods.length) {
@@ -6695,11 +6792,11 @@ function planBase() {
       mods.forEach(mo => {
         const bx = {}; Object.keys(by[sl.k]).forEach(id => { bx[id] = boxList(boxOf(d, sl.k, id, mo.id)); });
         const ids = Object.keys(by[sl.k]).filter(id => by[sl.k][id].some(k => splitAcct(k).modelId === mo.id)).sort((a, b) => pvBoxIdx(bx[a][0]) - pvBoxIdx(bx[b][0]) || pvName(a, b));
-        const names = ids.map(id => { const off = isOff(id, td); const pl = [...new Set(by[sl.k][id].filter(k => splitAcct(k).modelId === mo.id).map(k => splitAcct(k).platformId))];
+        const names = ids.map(id => { const off = isOff(id, offD); const pl = [...new Set(by[sl.k][id].filter(k => splitAcct(k).modelId === mo.id).map(k => splitAcct(k).platformId))];
           const b = bx[id], same = ids.filter(x => x !== id && bx[x].some(v => isBoxN(v) && b.includes(v)));
-          return `<div class="pv-nb ${off ? 'off' : ''}"><button type="button" class="pv-n ${off ? 'off' : ''}" data-act="pvEd" data-c="${id}" data-d="${d}" data-slot="${sl.k}" title="${esc(`${cName(id)}${off ? ' (day off aujourd\'hui)' : ''} · ${mo.name} ${pl.map(pName).join(', ')}`)}"><i style="background:${chatterColor(id)}"></i><span>${esc(cName(id))}</span>${cnt(id) > 1 ? pvDbl : ''}${offTag(id)}</button><button type="button" class="pv-bxt ${b.length ? 'on' : ''} ${same.length ? 'dup' : ''}" data-act="pvBox" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" ${S.canWrite ? '' : 'disabled'} aria-haspopup="dialog" aria-label="${esc(`Box de ${cName(id)} sur ${mo.name}${b.length ? ' : ' + boxesL(b) : ''}`)}" title="${esc(same.length ? `${boxesL(b)} · même box que ${same.map(cName).join(', ')}` : b.length ? boxesL(b) : `Choisir les box de ${cName(id)} sur ${mo.name}`)}">${b.length ? esc(boxesL(b)) : '+ Box'}</button>${S.canWrite ? `<button type="button" class="pv-pls pv-mdb" data-act="attModel" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" aria-haspopup="dialog" aria-label="${esc(`Passer ${cName(id)} sur un autre modèle que ${mo.name}`)}" title="${esc(`Passer ${cName(id)} sur un autre modèle`)}">` : '<span class="pv-pls">'}${pl.map(x => `<b class="pv-pc" style="--c:${platColor(x)}">${esc(plCode(x))}</b>`).join('')}${S.canWrite ? '<svg class="pl-agc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' : '</span>'}</div>`; }).join('');
+          return `<div class="pv-nb ${off ? 'off' : ''}"><button type="button" class="pv-n ${off ? 'off' : ''}" data-act="pvEd" data-c="${id}" data-d="${d}" data-slot="${sl.k}" title="${esc(`${cName(id)}${off ? (dem ? ' (day off ce jour-là)' : ' (day off aujourd\'hui)') : ''}${chg.has(id) ? ' · changé pour demain' : ''} · ${mo.name} ${pl.map(pName).join(', ')}`)}"><i style="background:${chatterColor(id)}"></i><span>${esc(cName(id))}</span>${chgDot(id)}${cnt(id) > 1 ? pvDbl : ''}${offTag(id)}</button><button type="button" class="pv-bxt ${b.length ? 'on' : ''} ${same.length ? 'dup' : ''}" data-act="pvBox" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" ${S.canWrite ? '' : 'disabled'} aria-haspopup="dialog" aria-label="${esc(`Box de ${cName(id)} sur ${mo.name}${b.length ? ' : ' + boxesL(b) : ''}`)}" title="${esc(same.length ? `${boxesL(b)} · même box que ${same.map(cName).join(', ')}` : b.length ? boxesL(b) : `Choisir les box de ${cName(id)} sur ${mo.name}`)}">${b.length ? esc(boxesL(b)) : '+ Box'}</button>${S.canWrite ? `<button type="button" class="pv-pls pv-mdb" data-act="attModel" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" aria-haspopup="dialog" aria-label="${esc(`Passer ${cName(id)} sur un autre modèle que ${mo.name}`)}" title="${esc(`Passer ${cName(id)} sur un autre modèle`)}">` : '<span class="pv-pls">'}${pl.map(x => `<b class="pv-pc" style="--c:${platColor(x)}">${esc(plCode(x))}</b>`).join('')}${S.canWrite ? '<svg class="pl-agc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' : '</span>'}</div>`; }).join('');
         const first = (accs.find(k => k.modelId === mo.id) || {}).key || '';
-        h += `<td><div class="pv-c">${ids.length ? `<span class="pv-k">${ids.length}</span>` : ''}${names}<button type="button" class="pv-plus" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${first}" ${S.canWrite ? '' : 'disabled'} aria-label="${esc(`Ajouter un chatteur ${sl.l.toLowerCase()} sur ${mo.name}`)}">+</button></div></td>`;
+        h += `<td><div class="pv-c">${ids.length ? `<span class="pv-k">${ids.length}</span>` : ''}${names}<button type="button" class="pv-plus" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${first}" ${S.canWrite ? '' : 'disabled'} aria-label="${esc(`Ajouter un chatteur ${sl.l.toLowerCase()} sur ${mo.name}${dem ? ' pour demain' : ''}`)}">+</button></div></td>`;
       });
       h += '</tr>';
     });
@@ -6707,19 +6804,21 @@ function planBase() {
   }
   h += `<div class="pld-roster">${SLOTS.map(sl => {
     const ids = Object.keys(by[sl.k]).sort(pvName);
-    const rows = ids.map(id => { const off = isOff(id, td);
-      return `<button type="button" class="pld-rr pv-rr ${off ? 'off' : ''}" data-act="pvEd" data-c="${id}" data-d="${d}" data-slot="${sl.k}" title="Modifier ${esc(cName(id))}"><span class="av sm" style="background:${chatterColor(id)}">${esc(initials(cName(id)))}</span><div><b>${esc(cName(id))}</b>${cnt(id) > 1 ? pvDbl : ''}${off ? '<small class="pv-offt">day off aujourd\'hui</small>' : ''}<div class="pld-ra">${plAcctGroup([...new Set(by[sl.k][id])])}</div>${pvBoxLine(d, sl.k, id, by[sl.k][id])}</div></button>`; }).join('');
+    const rows = ids.map(id => { const off = isOff(id, offD);
+      return `<button type="button" class="pld-rr pv-rr ${off ? 'off' : ''}" data-act="pvEd" data-c="${id}" data-d="${d}" data-slot="${sl.k}" title="Modifier ${esc(cName(id))}${dem ? ' pour demain' : ''}"><span class="av sm" style="background:${chatterColor(id)}">${esc(initials(cName(id)))}</span><div><b>${esc(cName(id))}</b>${chgDot(id)}${cnt(id) > 1 ? pvDbl : ''}${off ? `<small class="pv-offt">${dem ? 'day off' : 'day off aujourd\'hui'}</small>` : ''}<div class="pld-ra">${plAcctGroup([...new Set(by[sl.k][id])])}</div>${pvBoxLine(d, sl.k, id, by[sl.k][id])}</div></button>`; }).join('');
     return `<div class="card pld-rs" style="--c:${slotVar(sl.k)}"><div class="pld-rh">${slotPill(sl.k)}<small>${sl.h}</small><span>${ids.length}</span></div>${rows || '<p class="muted pld-re">Personne</p>'}
       <button type="button" class="pv-add" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" ${S.canWrite ? '' : 'disabled'}>+ Ajouter</button></div>`;
   }).join('')}</div>`;
   const offL = l => l.map(id => `<span class="pld-tag off">${esc(cName(id))}</span>`).join('');
-  if (idle.length || offT.length || offN.length) h += `<div class="card pld-idle">${idle.length ? `<div><b>Pas dans le planning</b><span>${idle.map(c => `<button type="button" class="pld-tag pv-tag" data-act="pvEd" data-c="${c.id}" data-d="${d}" ${habSlot(c) ? `data-slot="${habSlot(c)}"` : ''} title="Placer ${esc(c.name)}"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(c.name))}</span>${esc(c.name)}${habSlots(c.shift).length ? ' ' + habSlots(c.shift).map(slotPill).join('') : ''}</button>`).join('')}</span></div>` : ''}${offT.length ? `<div><b>Day off aujourd'hui</b><span>${offL(offT)}</span></div>` : ''}${offN.length ? `<div><b>Day off demain</b><span>${offL(offN)}</span></div>` : ''}</div>`;
+  if (idle.length || offT.length || offN.length) h += `<div class="card pld-idle">${idle.length ? `<div><b>${dem ? 'Pas là demain' : 'Pas dans le planning'}</b><span>${idle.map(c => `<button type="button" class="pld-tag pv-tag" data-act="pvEd" data-c="${c.id}" data-d="${d}" ${habSlot(c) ? `data-slot="${habSlot(c)}"` : ''} title="Placer ${esc(c.name)}${dem ? ' demain' : ''}"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(c.name))}</span>${esc(c.name)}${habSlots(c.shift).length ? ' ' + habSlots(c.shift).map(slotPill).join('') : ''}</button>`).join('')}</span></div>` : ''}${offT.length ? `<div><b>Day off aujourd'hui</b><span>${offL(offT)}</span></div>` : ''}${offN.length ? `<div><b>Day off demain</b><span>${offL(offN)}</span></div>` : ''}</div>`;
+  if (dem) return `<div class="pl pld">${h}<p class="hint mt">Ce que tu changes ici ne vaut que pour demain, ${esc(dLong(d))} : le planning de base ne bouge pas. Si tu changes le planning de base, demain suit aussi, sauf pour les chatteurs que tu as déjà changés ici. Les chatteurs en day off sont retirés tout seuls. Le bot Discord prend ce planning pour le clocking et les tableaux de demain.</p></div>`;
   h += `<p class="hint mt">C'est le planning de tous les jours : ce que tu changes ici vaut à partir du prochain shift qui n'a pas commencé, et les jours suivants. Les chatteurs en day off sont retirés de leur jour tout seuls. Pour le shift en cours ou le suivant seulement, passe par Discord (ou Pointage). Clique sur une box pour la changer, sur ▾ pour changer de modèle, sur un nom pour changer son créneau ou le retirer.</p>`;
   return `<div class="pl pld">${h}</div>`;
 }
 // un chatteur dans le planning habituel : ses créneaux, ses comptes et ses box
-function tplEditor(cid, slot, acct) {
-  const mine = id => planOf(TPL).filter(s => s.chatterId === id);
+function tplEditor(cid, slot, acct, day = TPL) {
+  const D = day || TPL, dem = D !== TPL; const DL = dem ? `Seulement demain, ${dLong(D)}` : 'Planning habituel, tous les jours';
+  const mine = id => planOf(D).filter(s => s.chatterId === id);
   const E = { cid, slots: new Set(), orig: new Set(), accts: new Set(), boxes: {}, pick: !cid, all: false };
   const init = () => {
     const c = S.chatters[E.cid]; E.slots = new Set(); E.orig = new Set(); E.accts = new Set(acct ? [acct] : []); E.boxes = {};
@@ -6731,18 +6830,18 @@ function tplEditor(cid, slot, acct) {
   init();
   const models = () => sortedBy(S.models).filter(x => x.active !== false && (x.platforms || []).length);
   const o = modal(`<div class="modal-h ps-eh"><div class="who" data-who></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div><div class="ps-eb"></div>
-    <div class="modal-f ps-ef"><button class="btn ghost pl-danger" type="button" data-psrm>Retirer du planning</button><span style="flex:1"></span><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-pssave>Enregistrer</button></div>`, 'ps-modal');
+    <div class="modal-f ps-ef"><button class="btn ghost pl-danger" type="button" data-psrm>${dem ? 'Retirer de demain' : 'Retirer du planning'}</button><span style="flex:1"></span><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-pssave>Enregistrer</button></div>`, 'ps-modal');
   const body = $('.ps-eb', o);
   const chatOpts = () => {
     const act = activeChatters().slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'fr'));
-    const txt = c => { const on = mine(c.id).map(s => slotL(s.slot)); return c.name + (on.length ? ' · déjà ' + on.join(' + ') : ''); };
+    const txt = c => { const on = mine(c.id).map(s => slotL(s.slot)); return c.name + (on.length ? ' · déjà ' + on.join(' + ') : '') + (dem && isOff(c.id, D) ? ' · day off' : ''); };
     const free = act.filter(c => !mine(c.id).length), oth = act.filter(c => !free.includes(c));
     const opt = c => `<option value="${c.id}" ${c.id === E.cid ? 'selected' : ''}>${esc(txt(c))}</option>`;
-    return `<option value="">Choisir un chatteur…</option>${free.length ? `<optgroup label="Pas encore dans le planning">${free.map(opt).join('')}</optgroup>` : ''}${oth.length ? `<optgroup label="Déjà dans le planning">${oth.map(opt).join('')}</optgroup>` : ''}`;
+    return `<option value="">Choisir un chatteur…</option>${free.length ? `<optgroup label="${dem ? 'Pas encore demain' : 'Pas encore dans le planning'}">${free.map(opt).join('')}</optgroup>` : ''}${oth.length ? `<optgroup label="${dem ? 'Déjà demain' : 'Déjà dans le planning'}">${oth.map(opt).join('')}</optgroup>` : ''}`;
   };
   const draw = () => {
     const c = S.chatters[E.cid];
-    $('[data-who]', o).innerHTML = c ? `<span class="av" style="background:${chatterColor(E.cid)}">${esc(initials(c.name))}</span><div><h2>${esc(c.name)}</h2><p class="hint" style="margin:0">Planning habituel, tous les jours</p></div>` : `<div><h2>Ajouter au planning</h2><p class="hint" style="margin:0">Planning habituel, tous les jours</p></div>`;
+    $('[data-who]', o).innerHTML = c ? `<span class="av" style="background:${chatterColor(E.cid)}">${esc(initials(c.name))}</span><div><h2>${esc(c.name)}</h2><p class="hint ${dem ? 'ps-dem' : ''}" style="margin:0">${esc(DL)}</p></div>` : `<div><h2>${dem ? 'Ajouter demain' : 'Ajouter au planning'}</h2><p class="hint ${dem ? 'ps-dem' : ''}" style="margin:0">${esc(DL)}</p></div>`;
     const usedM = new Set([...E.accts].map(k => splitAcct(k).modelId));
     const ms = models().filter(x => E.all || usedM.has(x.id) || !usedM.size); const hidden = models().length - ms.length;
     const ns = E.slots.size; const sl = [...E.slots].sort((a, b) => slotIdx(a) - slotIdx(b)).map(slotL).join(' + ');
@@ -6751,7 +6850,7 @@ function tplEditor(cid, slot, acct) {
       ${E.pick ? `<div class="ps-es"><div class="ps-el">Chatteur</div><select data-pick aria-label="Chatteur">${chatOpts()}</select></div>` : ''}
       <div class="ps-es"><div class="ps-el">Créneau <small>${ns > 1 ? 'double shift' : 'coche-en deux pour un double shift'}</small></div><div class="ps-slots">${SLOTS.map(s => `<button type="button" class="ps-slot ${E.slots.has(s.k) ? 'on' : ''}" style="--c:${slotVar(s.k)}" data-slot="${s.k}" aria-pressed="${E.slots.has(s.k)}"><b>${E.slots.has(s.k) ? '✓ ' : ''}${s.l}</b><small>${s.h}</small></button>`).join('')}</div></div>
       <div class="ps-es"><div class="ps-el">Comptes et box <small>${E.accts.size} coché${plS(E.accts.size)}</small></div><div class="ps-models">${ms.map(x => `<div class="ps-mr"><span class="ps-mn"><i style="background:${modelColor(x.id)}"></i>${esc(x.name)}</span><span class="ps-pf">${(x.platforms || []).filter(p => S.platforms[p]).map(p => { const k = x.id + '|' + p; return `<button type="button" class="ps-p ${E.accts.has(k) ? 'on' : ''}" style="--c:${platColor(p)}" data-acct="${k}" aria-pressed="${E.accts.has(k)}">${E.accts.has(k) ? '✓ ' : ''}${esc(pName(p))}</button>`; }).join('')}</span>${usedM.has(x.id) ? `<button type="button" class="ps-bx ${E.boxes[x.id]?.length ? 'on' : ''}" data-bx="${x.id}" aria-haspopup="dialog" aria-label="Box sur ${esc(x.name)}">${E.boxes[x.id]?.length ? esc(boxesL(E.boxes[x.id])) : 'Box…'}</button>` : ''}</div>`).join('')}${hidden ? `<button type="button" class="pl-clear ps-more" data-allm>Afficher les ${hidden} autres modèles</button>` : ''}</div></div>
-      <p class="ps-sum">${c && ns && E.accts.size ? `<b>${esc(c.name)}</b> sera en <b>${esc(sl)}</b>${ns > 1 ? ' (double shift)' : ''} sur ${E.accts.size} compte${plS(E.accts.size)}${(b => b.length ? ` (${b.join(', ')})` : '')(Object.entries(E.boxes).filter(([m, v]) => v && v.length && usedM.has(m)).map(([m, v]) => `${esc(mName(m))} ${esc(boxesL(v))}`))}, tous les jours à partir du prochain shift.${others.length ? ` Son shift ${esc(others.map(s => slotL(s.slot)).join(' + '))} ne change pas.` : ''}` : !c ? 'Choisis un chatteur.' : 'Choisis au moins un créneau et un compte.'}</p>`;
+      <p class="ps-sum">${c && ns && E.accts.size ? `<b>${esc(c.name)}</b> sera en <b>${esc(sl)}</b>${ns > 1 ? ' (double shift)' : ''} sur ${E.accts.size} compte${plS(E.accts.size)}${(b => b.length ? ` (${b.join(', ')})` : '')(Object.entries(E.boxes).filter(([m, v]) => v && v.length && usedM.has(m)).map(([m, v]) => `${esc(mName(m))} ${esc(boxesL(v))}`))}, ${dem ? `seulement demain (${esc(dShort(D))}) : le planning de base ne change pas` : 'tous les jours à partir du prochain shift'}.${others.length ? ` Son shift ${esc(others.map(s => slotL(s.slot)).join(' + '))} ne change pas.` : ''}${dem && isOff(E.cid, D) ? ` <span class="ps-warn">Il est en day off ce jour-là.</span>` : ''}` : !c ? 'Choisis un chatteur.' : 'Choisis au moins un créneau et un compte.'}</p>`;
     $('[data-pssave]', o).disabled = !(S.canWrite && c && ns && E.accts.size);
     $('[data-psrm]', o).disabled = !(S.canWrite && c && mine(E.cid).some(s => E.orig.has(s.slot) || E.slots.has(s.slot)));
   };
@@ -6768,15 +6867,15 @@ function tplEditor(cid, slot, acct) {
   $('[data-pssave]', o).onclick = async () => {
     const id = E.cid, slots = [...E.slots], accts = [...E.accts]; const cur = mine(id); const patch = {}; const taken = [];
     cur.filter(s => E.orig.has(s.slot) || E.slots.has(s.slot)).forEach(s => { patch[s.sid] = null; });
-    slots.forEach(sk => { const old = cur.find(s => s.slot === sk); const kb = keepBoxes(E.boxes, accts); patch[old ? old.sid : uid()] = tplFull({ slot: sk, chatterId: id, accts, ...kb }, old); taken.push(...boxTake(TPL, sk, id, kb.boxes, patch)); });
-    const ok = await guard(() => tplWrite(patch), `${cName(id)} : planning habituel mis à jour`);
+    slots.forEach(sk => { const old = cur.find(s => s.slot === sk); const kb = keepBoxes(E.boxes, accts); patch[old ? old.sid : uid()] = tplFull({ slot: sk, chatterId: id, accts, ...kb }, old); taken.push(...boxTake(D, sk, id, kb.boxes, patch)); });
+    const ok = await guard(() => dem ? writeMap('plan', D, 'shifts', patch) : tplWrite(patch), dem ? `${cName(id)} : demain mis à jour` : `${cName(id)} : planning habituel mis à jour`);
     if (ok) { closeModal(); if (taken.length) setTimeout(() => toast(taken.slice(0, 3).join(' · ')), 3300); }
   };
   $('[data-psrm]', o).onclick = () => {
     const id = E.cid; const l = mine(id).filter(s => E.orig.has(s.slot) || E.slots.has(s.slot)); if (!l.length) return;
-    confirmBox(`Retirer ${cName(id)} ?`, `${cName(id)} sort du planning ${l.map(s => slotL(s.slot).toLowerCase()).join(' + ')} à partir du prochain shift, tous les jours.`, 'Retirer', async () => {
+    confirmBox(`Retirer ${cName(id)} ?`, dem ? `${cName(id)} n'est pas dans le planning ${l.map(s => slotL(s.slot).toLowerCase()).join(' + ')} de demain (${dShort(D)}). Le planning de base ne change pas.` : `${cName(id)} sort du planning ${l.map(s => slotL(s.slot).toLowerCase()).join(' + ')} à partir du prochain shift, tous les jours.`, 'Retirer', async () => {
       const patch = {}; l.forEach(s => { patch[s.sid] = null; });
-      if (await guard(() => tplWrite(patch), `${cName(id)} retiré du planning`)) closeModal();
+      if (await guard(() => dem ? writeMap('plan', D, 'shifts', patch) : tplWrite(patch), dem ? `${cName(id)} retiré de demain` : `${cName(id)} retiré du planning`)) closeModal();
     });
   };
   draw();
@@ -6988,7 +7087,7 @@ function planMonth() {
 }
 
 // éditeur d'un chatteur : un ou deux créneaux (double shift), ses comptes, les jours de la semaine, répétition
-HOOK.act.pvEd = el => el.dataset.d === TPL ? tplEditor(el.dataset.c || '', el.dataset.slot || '', el.dataset.acct || '') : pvEditor(el.dataset.c || '', el.dataset.d || S.pl.ref, el.dataset.slot || '', el.dataset.acct || '');
+HOOK.act.pvEd = el => el.dataset.d === TPL || (S.pl.dem && el.dataset.d === demDate()) ? tplEditor(el.dataset.c || '', el.dataset.slot || '', el.dataset.acct || '', el.dataset.d) : pvEditor(el.dataset.c || '', el.dataset.d || S.pl.ref, el.dataset.slot || '', el.dataset.acct || '');
 HOOK.act.psEd = el => pvEditor(el.dataset.c, el.dataset.d || S.pl.ref, '', '');
 function pvEditor(cid, day, slot, acct) {
   const m = monday(day); const days = daysIn(m, addDays(m, 6));
