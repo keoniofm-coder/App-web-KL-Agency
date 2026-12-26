@@ -5008,7 +5008,7 @@ async function impRun(st) {
       if (Object.keys(patch).length) await writeMap('days', d, 'entries', patch);
     }
     for (const x of raDone) await db.doc('reattrib/' + x.r.id).update({ status: 'applied', appliedAt: Date.now(), appliedFile: x.sales[0].w.f, sales: [...new Set(x.sales.map(it => it.gk))] });
-    impCfgAll = { ...impCfgAll, last: st.src, [st.src]: { platformId: c.platformId, cols: c.cols, net: c.net, tipsIn: c.tipsIn, order: c.order, tz: c.tz, model: c.model, chatters: clean(c.chatters), models: clean(c.models), names: impNamesKeep(impCfgAll[st.src]?.names, B) } };
+    impCfgAll = { ...impCfgAll, last: st.src, [st.src]: { platformId: c.platformId, cols: c.cols, net: c.net, tipsIn: c.tipsIn, order: c.order, tz: c.tz, model: c.model, chatters: clean(c.chatters), models: clean(c.models), names: impNamesKeep(impCfgAll[st.src]?.names, B), ...(impCfgAll[st.src]?.hidden ? { hidden: impCfgAll[st.src].hidden } : {}) } };
     await db.doc('config/import').set(impCfgAll);
   }, `${gs.length} ligne${plS(gs.length)} importée${plS(gs.length)} sur ${nd} jour${plS(nd)}${raDone.length ? ` · ${raDone.length} réattribution${plS(raDone.length)} faite${plS(raDone.length)}` : ''}`);
   if (ok) { closeModal(); S.sales.date = B.to; ensureRange(B.from); render(); }
@@ -5645,7 +5645,7 @@ function teamNames() {
           <option value="-" ${r.cur === '-' ? 'selected' : ''}>Ignorer ce nom</option></select>${pill}${lk ? '' : `<button class="icon-btn nm-del" type="button" data-act="nmDel" data-crm="${crm}" data-kind="${kind}" data-n="${esc(r.n)}" data-raw="${esc(r.raw)}" aria-label="Supprimer ${esc(r.raw)} de la liste" title="Supprimer de la liste">${ICONS.trash}</button>`}</div></td></tr>`; };
     const none = t => `<tr class="nm-none"><td colspan="${cols}">${t}</td></tr>`;
     const bulk = todo.length ? `<button class="btn sm nm-bulk" type="button" data-act="nmDelAll" data-crm="${crm}" data-kind="${kind}">${ICONS.trash}Tout supprimer</button>` : '';
-    const undo = out.length ? `<tr class="nm-rest"><td colspan="${cols}"><button class="nm-undo" type="button" data-act="nmUndo" data-crm="${crm}" data-kind="${kind}">${out.length} nom${plS(out.length)} supprimé${plS(out.length)} · <u>Les remettre</u></button></td></tr>` : '';
+    const undo = out.length ? `<tr class="nm-rest"><td colspan="${cols}"><button class="nm-undo" type="button" data-act="nmUndo" data-crm="${crm}" data-kind="${kind}">${out.length} nom${plS(out.length)} supprimé${plS(out.length)} · <u>${out.length > 1 ? 'Les' : 'Le'} remettre</u></button></td></tr>` : '';
     return head + `<div class="tbl-wrap"><table class="dc-tbl nm-tbl"><thead><tr><th>Nom dans ${pl}</th>${wy ? '<th>Vu la dernière fois</th>' : ''}<th>${kind === 'c' ? 'Chatteur' : 'Modèle'} dans l'app</th></tr></thead><tbody>
       ${grpRow(kk + 'ok', 'Reliés', okL.length, cols, 'ok')}${nmOpen(kk + 'ok') ? okL.map(tr).join('') || none('Aucun nom relié pour l’instant.') : ''}
       ${grpRow(kk + 'todo', 'Pas reliés', todo.length, cols, 'todo', bulk)}${nmOpen(kk + 'todo') ? (todo.map(tr).join('') || none('Tous les noms sont reliés.')) + undo : ''}
@@ -5685,8 +5685,8 @@ HOOK.act.nmDelAll = el => {
   const { crm, kind } = el.dataset, l = nmGroups(crm, kind).todo, n = l.length; if (!n) return;
   const what = n > 1 ? `les ${n} noms de ${kind === 'c' ? 'chatteurs' : 'modèles'} pas reliés` : `le nom ${l[0].raw}`;
   confirmBox(`Supprimer ${what} ?`, crm === 'whysper'
-    ? 'Ils sortent de cette liste. Un nom revu dans Wysper après aujourd’hui revient ici tout seul, pour que tu le relies. Les noms reliés ne bougent pas.'
-    : 'Ils sortent de cette liste. Les noms reliés ne bougent pas, et tu peux les remettre en bas de la liste.', 'Supprimer',
+    ? `${n > 1 ? 'Ils sortent' : 'Il sort'} de cette liste. Un nom revu dans Wysper après aujourd’hui revient ici tout seul, pour que tu le relies. Les noms reliés ne bougent pas.`
+    : `${n > 1 ? 'Ils sortent' : 'Il sort'} de cette liste. Les noms reliés ne bougent pas, et tu peux ${n > 1 ? 'les' : 'le'} remettre en bas de la liste.`, 'Supprimer',
     async () => { const ok = await nmHide(crm, kind, l.map(r => r.n), true, `${n} nom${plS(n)} supprimé${plS(n)} de la liste`); if (ok) render(); return ok; });
 };
 HOOK.act.nmUndo = async el => { const { crm, kind } = el.dataset, l = nmGroups(crm, kind).out; if (l.length && await nmHide(crm, kind, l.map(r => r.n), false, `${l.length} nom${plS(l.length)} remis dans la liste`)) render(); };
@@ -5711,19 +5711,35 @@ function teamDiscord() {
   Object.keys(S.chatters).forEach(id => { const c = S.chatters[id], did = c.discordId; if (!did || mem[did] || c.active === false || rows.some(r => r.did === did)) return; rows.push({ did, m: { name: c.name, shift: tplSl(id) }, cid: id, app: true }); });
   rows.sort((a, b) => (!!a.cid - !!b.cid) || slotIdx(String(a.m.shift || '').toLowerCase()) - slotIdx(String(b.m.shift || '').toLowerCase()) || String(a.m.name).localeCompare(String(b.m.name), 'fr'));
   if (!rows.length) return `<div class="card mt">${secHead('Comptes Discord', hint)}<div class="empty"><p>Aucun chatteur dans le bot pour l'instant (commande /chatteur_add sur Discord).</p></div></div>`;
-  const n = rows.filter(r => r.cid).length; const cs = sortedBy(S.chatters).filter(c => c.active !== false);
+  const { todo, out } = dcTodo(), okL = rows.filter(r => r.cid), n = okL.length; const cs = sortedBy(S.chatters).filter(c => c.active !== false);
   // suggestion : un chatteur pas encore relié qui porte le même nom que le pseudo
   const sug = m => { const ks = [m.name, m.username].map(impNorm).filter(Boolean); const f = cs.filter(c => !c.discordId && ks.some(k => impNorm(c.name) === k || impNorm(c.name).split(' ')[0] === k.split(' ')[0])); return f.length === 1 ? f[0] : null; };
   const tr = ({ did, m, cid, app }) => { const s = !cid && sug(m); const sl = String(m.shift || '').toLowerCase();
     return `<tr class="${cid ? '' : 'dc-todo'}"><td><span class="dc-who"><b>${esc(m.name || did)}</b>${m.username ? `<small>@${esc(m.username)}</small>` : app ? '<small>relié dans l’app</small>' : ''}</span></td><td>${SLOTS.some(x => x.k === sl) ? slotPill(sl) : '<span class="muted">–</span>'}</td>
-      <td><div class="dc-sel"><select data-dlink="${esc(did)}" aria-label="Chatteur de ${esc(m.name || did)}"><option value="">— À relier —</option>${cs.concat(cid && S.chatters[cid]?.active === false ? [{ id: cid, ...S.chatters[cid] }] : []).map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}${c.discordId && c.discordId !== did ? ' (déjà relié)' : ''}</option>`).join('')}</select>${s ? `<button class="btn sm" type="button" data-act="dcLink" data-did="${esc(did)}" data-c="${s.id}">${IC.link}Relier à ${esc(s.name)}</button>` : cid ? `<span class="pill good">${IC.check}Relié</span>` : ''}</div></td></tr>`; };
-  const okL = rows.filter(r => r.cid), todo = rows.filter(r => !r.cid), none = t => `<tr class="nm-none"><td colspan="3">${t}</td></tr>`;
-  return `<div class="card mt">${secHead('Comptes Discord', `${hint} <b>${n}/${rows.length}</b> relié${plS(n)}.`)}
+      <td><div class="dc-sel"><select data-dlink="${esc(did)}" aria-label="Chatteur de ${esc(m.name || did)}"><option value="">— À relier —</option>${cs.concat(cid && S.chatters[cid]?.active === false ? [{ id: cid, ...S.chatters[cid] }] : []).map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}${c.discordId && c.discordId !== did ? ' (déjà relié)' : ''}</option>`).join('')}</select>${s ? `<button class="btn sm" type="button" data-act="dcLink" data-did="${esc(did)}" data-c="${s.id}">${IC.link}Relier à ${esc(s.name)}</button>` : cid ? `<span class="pill good">${IC.check}Relié</span>` : ''}${cid ? '' : `<button class="icon-btn nm-del" type="button" data-act="dcDel" data-did="${esc(did)}" aria-label="Supprimer ${esc(m.name || did)} de la liste" title="Supprimer de la liste">${ICONS.trash}</button>`}</div></td></tr>`; };
+  const left = rows.filter(r => todo.includes(r.did)), none = t => `<tr class="nm-none"><td colspan="3">${t}</td></tr>`;
+  const bulk = todo.length ? `<button class="btn sm nm-bulk" type="button" data-act="dcDelAll">${ICONS.trash}Tout supprimer</button>` : '';
+  const undo = out.length ? `<tr class="nm-rest"><td colspan="3"><button class="nm-undo" type="button" data-act="dcUndo">${out.length} compte${plS(out.length)} supprimé${plS(out.length)} · <u>${out.length > 1 ? 'Les' : 'Le'} remettre</u></button></td></tr>` : '';
+  return `<div class="card mt">${secHead('Comptes Discord', `${hint} <b>${n}/${n + todo.length}</b> relié${plS(n)}.`)}
     <div class="tbl-wrap"><table class="dc-tbl nm-tbl dc-grp"><thead><tr><th>Membre Discord</th><th>Shift du bot</th><th>Chatteur dans l'app</th></tr></thead><tbody>
     ${grpRow('dc:ok', 'Reliés', okL.length, 3, 'ok')}${nmOpen('dc:ok') ? okL.map(tr).join('') || none('Aucun compte relié pour l’instant.') : ''}
-    ${grpRow('dc:todo', 'Pas reliés', todo.length, 3, 'todo')}${nmOpen('dc:todo') ? todo.map(tr).join('') || none('Tous les comptes sont reliés.') : ''}
+    ${grpRow('dc:todo', 'Pas reliés', todo.length, 3, 'todo', bulk)}${nmOpen('dc:todo') ? (left.map(tr).join('') || none('Tous les comptes sont reliés.')) + undo : ''}
     </tbody></table></div></div>`;
 }
+// v85 : membres du bot pas reliés, et ceux supprimés de la liste (config/import.discord.hidden.d ; relié, il revient)
+function dcTodo() {
+  const hid = S.impCfg?.discord?.hidden?.d || {}, on = new Set(Object.values(S.chatters).map(c => c.discordId).filter(Boolean));
+  const l = Object.keys(S.discord?.members || {}).filter(did => !on.has(did));
+  return { todo: l.filter(did => !hid[did]), out: l.filter(did => hid[did]) };
+}
+HOOK.act.dcDel = async el => { const did = el.dataset.did; if (await nmHide('discord', 'd', [did], true, `${dcMember(did)?.name || 'Compte'} supprimé de la liste`)) render(); };
+HOOK.act.dcDelAll = () => {
+  const l = dcTodo().todo, n = l.length; if (!n) return;
+  confirmBox(`Supprimer ${n > 1 ? `les ${n} comptes Discord pas reliés` : `le compte ${dcMember(l[0])?.name || 'Discord'}`} ?`,
+    `${n > 1 ? 'Ils sortent' : 'Il sort'} de cette liste. Les comptes reliés ne bougent pas, et tu peux ${n > 1 ? 'les' : 'le'} remettre en bas de la liste.`, 'Supprimer',
+    async () => { const ok = await nmHide('discord', 'd', l, true, `${n} compte${plS(n)} supprimé${plS(n)} de la liste`); if (ok) render(); return ok; });
+};
+HOOK.act.dcUndo = async () => { const l = dcTodo().out; if (l.length && await nmHide('discord', 'd', l, false, `${l.length} compte${plS(l.length)} remis dans la liste`)) render(); };
 async function dcLink(did, cid) {
   const nm = dcMember(did)?.name || 'Ce compte';
   const prev = Object.keys(S.chatters).filter(k => S.chatters[k].discordId === did && k !== cid);
