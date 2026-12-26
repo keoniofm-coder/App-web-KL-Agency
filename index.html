@@ -3238,6 +3238,36 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
 .nm-tbl td.nm-when { color: var(--muted); font-size: 13px; white-space: nowrap }
 .nm-tbl th:first-child { width: 42% }
 .nm-tbl th:nth-child(2):not(:last-child) { width: 150px }
+/* v84 : groupes repliables Reliés / Pas reliés, suppression d'un nom */
+.nm-tbl tr.nm-g td { padding: 0; background: var(--surface-2); border-bottom: 1px solid var(--line) }
+.nm-gw { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 8px }
+.nm-gh { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 9px; flex: 1; padding: 9px 12px; min-height: 42px; cursor: pointer; font-size: 13px }
+.nm-gh b { font: 700 14px var(--f-display) }
+.nm-gh:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px }
+.nm-chev { width: 15px; height: 15px; color: var(--muted); transition: transform .15s; flex: none }
+.nm-gh[aria-expanded="false"] .nm-chev { transform: rotate(-90deg) }
+.nm-gh:hover .nm-chev { color: var(--fg) }
+.nm-gn { min-width: 24px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; box-sizing: border-box }
+.nm-g.ok .nm-gn { background: var(--good-soft); color: var(--good) }
+.nm-g.todo .nm-gn { background: var(--warn-soft); color: var(--warn) }
+.nm-g.zero .nm-gn { background: var(--surface); color: var(--muted) }
+.nm-bulk svg { width: 14px; height: 14px }
+.nm-bulk:hover { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)) }
+.nm-del { width: 28px; height: 28px }
+.nm-del svg { width: 15px; height: 15px }
+.nm-del:hover { color: var(--bad); background: var(--bad-soft) }
+.nm-tbl tr.nm-none td { color: var(--muted); font-size: 13px; padding: 12px 14px }
+.nm-tbl tr.nm-rest td { padding: 8px 12px 10px }
+.nm-undo { all: unset; cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 600 }
+.nm-undo:hover, .nm-undo:focus-visible { color: var(--fg) }
+.nm-undo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+.dc-grp th:first-child { width: auto }
+@media (max-width: 700px) {
+  .dc-tbl tr.nm-g, .dc-tbl tr.nm-none, .dc-tbl tr.nm-rest { display: block; padding: 0 }
+  .dc-tbl tr.nm-g td { display: block }
+  .nm-tbl tr.nm-none td { padding: 12px 10px }
+  .nm-tbl tr.nm-rest td { padding: 8px 10px 10px }
+}
 @media (max-width: 760px) {
   .nm-acts { width: 100% }
   .nm-acts .seg { width: 100% }
@@ -5599,25 +5629,67 @@ function teamNames() {
   const hint = `Chaque nom vu dans ${wy ? 'Wysper (ventes en direct, stats et exports)' : 'tes exports Inflow'}, et à qui il est relié. Change-le ici : ${wy ? 'le bot range ses ventes dans les minutes qui suivent' : 'le prochain import en tient compte'}.`;
   const when = r => r.last ? (r.last === today() ? 'aujourd’hui' : r.last === addDays(today(), -1) ? 'hier' : 'le ' + dShort(r.last)) : '';
   const table = kind => {
-    const rows = nmRows(crm, kind), all = kind === 'c' ? sortedBy(S.chatters) : sortedBy(S.models), nm = kind === 'c' ? cName : mName;
-    const ok = rows.filter(r => r.cur && r.cur !== '-').length, ign = rows.filter(r => r.cur === '-').length;
-    const head = `<div class="nm-h"><b>${kind === 'c' ? 'Chatteurs' : 'Modèles'}</b>${rows.length ? `<small>${ok}/${rows.length - ign} relié${plS(ok)}${ign ? ` · ${ign} ignoré${plS(ign)}` : ''}</small>` : ''}</div>`;
+    const rows = nmRows(crm, kind), all = kind === 'c' ? sortedBy(S.chatters) : sortedBy(S.models);
+    const { okL, todo, out } = nmGroups(crm, kind, rows);
+    const ign = todo.filter(r => r.cur === '-').length, tot = okL.length + todo.length - ign;
+    const head = `<div class="nm-h"><b>${kind === 'c' ? 'Chatteurs' : 'Modèles'}</b>${rows.length ? `<small>${okL.length}/${tot} relié${plS(okL.length)}${ign ? ` · ${ign} ignoré${plS(ign)}` : ''}</small>` : ''}</div>`;
     if (!rows.length) return head + `<p class="hint nm-empty">${wy ? 'Aucun nom pour l’instant : ils arrivent dès que le bot relève Wysper ou au prochain import Whysper.' : 'Aucun nom pour l’instant : ils arrivent au premier import Inflow.'}</p>`;
+    const cols = wy ? 3 : 2, kk = kind + ':';
+    const tr = r => { const opts = all.filter(x => x.active !== false || x.id === r.cur), lk = r.cur && r.cur !== '-';
+      const pill = r.cur === '-' ? '<span class="pill mute">Ignoré</span>' : !r.cur ? `<span class="pill warn">À relier</span>`
+        : r.auto ? `<span class="pill good" title="Relié tout seul : même nom dans l’app">${IC.check}Même nom</span>` : `<span class="pill good">${IC.check}Relié</span>`;
+      return `<tr class="${r.cur ? '' : 'dc-todo'}"><td><span class="dc-who"><b>${esc(r.raw)}</b>${r.n === 'sans membre' ? '<small>ventes envoyées depuis le téléphone de la modèle</small>' : ''}</span></td>
+        ${wy ? `<td class="nm-when">${when(r) || '<span class="muted">–</span>'}</td>` : ''}
+        <td><div class="dc-sel"><select data-nmlink="${kind}" data-crm="${crm}" data-n="${esc(r.n)}" data-raw="${esc(r.raw)}" aria-label="${kind === 'c' ? 'Chatteur' : 'Modèle'} de ${esc(r.raw)}">
+          <option value="" ${r.cur ? '' : 'selected'}>— À relier —</option>${opts.map(x => `<option value="${x.id}" ${x.id === r.cur ? 'selected' : ''}>${esc(x.name)}${x.active === false ? ' (inactif)' : ''}</option>`).join('')}
+          <option value="-" ${r.cur === '-' ? 'selected' : ''}>Ignorer ce nom</option></select>${pill}${lk ? '' : `<button class="icon-btn nm-del" type="button" data-act="nmDel" data-crm="${crm}" data-kind="${kind}" data-n="${esc(r.n)}" data-raw="${esc(r.raw)}" aria-label="Supprimer ${esc(r.raw)} de la liste" title="Supprimer de la liste">${ICONS.trash}</button>`}</div></td></tr>`; };
+    const none = t => `<tr class="nm-none"><td colspan="${cols}">${t}</td></tr>`;
+    const bulk = todo.length ? `<button class="btn sm nm-bulk" type="button" data-act="nmDelAll" data-crm="${crm}" data-kind="${kind}">${ICONS.trash}Tout supprimer</button>` : '';
+    const undo = out.length ? `<tr class="nm-rest"><td colspan="${cols}"><button class="nm-undo" type="button" data-act="nmUndo" data-crm="${crm}" data-kind="${kind}">${out.length} nom${plS(out.length)} supprimé${plS(out.length)} · <u>Les remettre</u></button></td></tr>` : '';
     return head + `<div class="tbl-wrap"><table class="dc-tbl nm-tbl"><thead><tr><th>Nom dans ${pl}</th>${wy ? '<th>Vu la dernière fois</th>' : ''}<th>${kind === 'c' ? 'Chatteur' : 'Modèle'} dans l'app</th></tr></thead><tbody>
-      ${rows.map(r => { const opts = all.filter(x => x.active !== false || x.id === r.cur);
-        const pill = r.cur === '-' ? '<span class="pill mute">Ignoré</span>' : !r.cur ? `<span class="pill warn">À relier</span>`
-          : r.auto ? `<span class="pill good" title="Relié tout seul : même nom dans l’app">${IC.check}Même nom</span>` : `<span class="pill good">${IC.check}Relié</span>`;
-        return `<tr class="${r.cur ? '' : 'dc-todo'}"><td><span class="dc-who"><b>${esc(r.raw)}</b>${r.n === 'sans membre' ? '<small>ventes envoyées depuis le téléphone de la modèle</small>' : ''}</span></td>
-          ${wy ? `<td class="nm-when">${when(r) || '<span class="muted">–</span>'}</td>` : ''}
-          <td><div class="dc-sel"><select data-nmlink="${kind}" data-crm="${crm}" data-n="${esc(r.n)}" data-raw="${esc(r.raw)}" aria-label="${kind === 'c' ? 'Chatteur' : 'Modèle'} de ${esc(r.raw)}">
-            <option value="" ${r.cur ? '' : 'selected'}>— À relier —</option>${opts.map(x => `<option value="${x.id}" ${x.id === r.cur ? 'selected' : ''}>${esc(x.name)}${x.active === false ? ' (inactif)' : ''}</option>`).join('')}
-            <option value="-" ${r.cur === '-' ? 'selected' : ''}>Ignorer ce nom</option></select>${pill}</div></td></tr>`; }).join('')}
+      ${grpRow(kk + 'ok', 'Reliés', okL.length, cols, 'ok')}${nmOpen(kk + 'ok') ? okL.map(tr).join('') || none('Aucun nom relié pour l’instant.') : ''}
+      ${grpRow(kk + 'todo', 'Pas reliés', todo.length, cols, 'todo', bulk)}${nmOpen(kk + 'todo') ? (todo.map(tr).join('') || none('Tous les noms sont reliés.')) + undo : ''}
     </tbody></table></div>`;
   };
   return `<div class="card mt nm-card">${secHead('Noms des plateformes', hint, `<div class="nm-acts">${seg('nmSrc', crm, src)}</div>`)}
     <div class="nm-sec">${table('c')}</div><div class="nm-sec">${table('m')}</div></div>`;
 }
 HOOK.seg.nmSrc = v => { S.nmSrc = v; try { localStorage.setItem('kl_nmsrc', v); } catch (e) {} };
+// v84 : reliés / pas reliés / supprimés de la liste (config/import.<crm>.hidden.<c|m>.<nom> = jour de la suppression ;
+// un nom revu dans Wysper après ce jour revient dans « Pas reliés », pour être relié)
+function nmGroups(crm, kind, rows = nmRows(crm, kind)) {
+  const hid = S.impCfg?.[crm]?.hidden?.[kind] || {}, lk = r => r.cur && r.cur !== '-';
+  const gone = r => !lk(r) && !!hid[r.n] && !(r.last && r.last > hid[r.n]);
+  return { okL: rows.filter(lk), todo: rows.filter(r => !lk(r) && !gone(r)), out: rows.filter(gone) };
+}
+// menus repliables (Reliés fermé, Pas reliés ouvert par défaut), retenus sur l'appareil
+function nmOpen(k) {
+  if (!S.nmOpen) { try { S.nmOpen = JSON.parse(localStorage.getItem('kl_nmopen') || '{}') || {}; } catch (e) { S.nmOpen = {}; } }
+  return k in S.nmOpen ? !!S.nmOpen[k] : !k.endsWith(':ok');
+}
+const NM_CHEV = '<svg class="nm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const grpRow = (k, label, n, cols, tone, extra = '') => { const o = nmOpen(k);
+  return `<tr class="nm-g ${tone}${n ? '' : ' zero'}"><td colspan="${cols}"><div class="nm-gw"><button type="button" class="nm-gh" data-act="nmFold" data-k="${k}" aria-expanded="${o}">${NM_CHEV}<b>${label}</b><span class="nm-gn">${n}</span></button>${extra}</div></td></tr>`; };
+HOOK.act.nmFold = el => { const k = el.dataset.k; S.nmOpen[k] = !nmOpen(k); try { localStorage.setItem('kl_nmopen', JSON.stringify(S.nmOpen)); } catch (e) {} render(); };
+async function nmHide(crm, kind, ns, on, okMsg) {
+  return guard(async () => {
+    const s = await db.doc('config/import').get(); const all = (s.exists && s.data()) || {};
+    const w = all[crm] || {}, h = { ...(w.hidden || {}) }, m = { ...(h[kind] || {}) };
+    ns.forEach(n => { if (on) m[n] = today(); else delete m[n]; });
+    const next = { ...all, [crm]: { ...w, hidden: { ...h, [kind]: m } } };
+    await db.doc('config/import').set(next); S.impCfg = next; impCfgAll = next;
+  }, okMsg);
+}
+HOOK.act.nmDel = async el => { const d = el.dataset; if (await nmHide(d.crm, d.kind, [d.n], true, `${d.raw} supprimé de la liste`)) render(); };
+HOOK.act.nmDelAll = el => {
+  const { crm, kind } = el.dataset, l = nmGroups(crm, kind).todo, n = l.length; if (!n) return;
+  const what = n > 1 ? `les ${n} noms de ${kind === 'c' ? 'chatteurs' : 'modèles'} pas reliés` : `le nom ${l[0].raw}`;
+  confirmBox(`Supprimer ${what} ?`, crm === 'whysper'
+    ? 'Ils sortent de cette liste. Un nom revu dans Wysper après aujourd’hui revient ici tout seul, pour que tu le relies. Les noms reliés ne bougent pas.'
+    : 'Ils sortent de cette liste. Les noms reliés ne bougent pas, et tu peux les remettre en bas de la liste.', 'Supprimer',
+    async () => { const ok = await nmHide(crm, kind, l.map(r => r.n), true, `${n} nom${plS(n)} supprimé${plS(n)} de la liste`); if (ok) render(); return ok; });
+};
+HOOK.act.nmUndo = async el => { const { crm, kind } = el.dataset, l = nmGroups(crm, kind).out; if (l.length && await nmHide(crm, kind, l.map(r => r.n), false, `${l.length} nom${plS(l.length)} remis dans la liste`)) render(); };
 HOOK.change.push(async e => {
   const t = e.target; if (!t.dataset || t.dataset.nmlink == null) return;
   const kind = t.dataset.nmlink, crm = t.dataset.crm, raw = t.dataset.raw, v = t.value;
@@ -5633,17 +5705,23 @@ function teamDiscord() {
   if (!S.discord) return `<div class="card mt">${secHead('Comptes Discord', hint)}<div class="empty"><p>La liste arrive dès que la nouvelle version du bot tourne sur Railway.</p></div></div>`;
   const mem = S.discord.members || {};
   const owner = did => Object.keys(S.chatters).find(k => S.chatters[k].discordId === did) || '';
-  const rows = Object.entries(mem).map(([did, m]) => ({ did, m, cid: owner(did) }))
-    .sort((a, b) => (!!a.cid - !!b.cid) || slotIdx(String(a.m.shift || '').toLowerCase()) - slotIdx(String(b.m.shift || '').toLowerCase()) || String(a.m.name).localeCompare(String(b.m.name), 'fr'));
+  const rows = Object.entries(mem).map(([did, m]) => ({ did, m, cid: owner(did) }));
+  // v84 : un chatteur relié à un compte Discord que le bot ne liste pas (pas dans sa liste de chatteurs) est montré aussi
+  const tplSl = id => (S.tpl ? planOf(TPL).filter(x => x.chatterId === id).map(x => x.slot) : habSlots(S.chatters[id]?.shift)).sort((a, b) => slotIdx(a) - slotIdx(b))[0] || '';
+  Object.keys(S.chatters).forEach(id => { const c = S.chatters[id], did = c.discordId; if (!did || mem[did] || c.active === false || rows.some(r => r.did === did)) return; rows.push({ did, m: { name: c.name, shift: tplSl(id) }, cid: id, app: true }); });
+  rows.sort((a, b) => (!!a.cid - !!b.cid) || slotIdx(String(a.m.shift || '').toLowerCase()) - slotIdx(String(b.m.shift || '').toLowerCase()) || String(a.m.name).localeCompare(String(b.m.name), 'fr'));
   if (!rows.length) return `<div class="card mt">${secHead('Comptes Discord', hint)}<div class="empty"><p>Aucun chatteur dans le bot pour l'instant (commande /chatteur_add sur Discord).</p></div></div>`;
   const n = rows.filter(r => r.cid).length; const cs = sortedBy(S.chatters).filter(c => c.active !== false);
   // suggestion : un chatteur pas encore relié qui porte le même nom que le pseudo
   const sug = m => { const ks = [m.name, m.username].map(impNorm).filter(Boolean); const f = cs.filter(c => !c.discordId && ks.some(k => impNorm(c.name) === k || impNorm(c.name).split(' ')[0] === k.split(' ')[0])); return f.length === 1 ? f[0] : null; };
+  const tr = ({ did, m, cid, app }) => { const s = !cid && sug(m); const sl = String(m.shift || '').toLowerCase();
+    return `<tr class="${cid ? '' : 'dc-todo'}"><td><span class="dc-who"><b>${esc(m.name || did)}</b>${m.username ? `<small>@${esc(m.username)}</small>` : app ? '<small>relié dans l’app</small>' : ''}</span></td><td>${SLOTS.some(x => x.k === sl) ? slotPill(sl) : '<span class="muted">–</span>'}</td>
+      <td><div class="dc-sel"><select data-dlink="${esc(did)}" aria-label="Chatteur de ${esc(m.name || did)}"><option value="">— À relier —</option>${cs.concat(cid && S.chatters[cid]?.active === false ? [{ id: cid, ...S.chatters[cid] }] : []).map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}${c.discordId && c.discordId !== did ? ' (déjà relié)' : ''}</option>`).join('')}</select>${s ? `<button class="btn sm" type="button" data-act="dcLink" data-did="${esc(did)}" data-c="${s.id}">${IC.link}Relier à ${esc(s.name)}</button>` : cid ? `<span class="pill good">${IC.check}Relié</span>` : ''}</div></td></tr>`; };
+  const okL = rows.filter(r => r.cid), todo = rows.filter(r => !r.cid), none = t => `<tr class="nm-none"><td colspan="3">${t}</td></tr>`;
   return `<div class="card mt">${secHead('Comptes Discord', `${hint} <b>${n}/${rows.length}</b> relié${plS(n)}.`)}
-    <div class="tbl-wrap"><table class="dc-tbl"><thead><tr><th>Membre Discord</th><th>Shift du bot</th><th>Chatteur dans l'app</th></tr></thead><tbody>
-    ${rows.map(({ did, m, cid }) => { const s = !cid && sug(m); const sl = String(m.shift || '').toLowerCase();
-      return `<tr class="${cid ? '' : 'dc-todo'}"><td><span class="dc-who"><b>${esc(m.name || did)}</b>${m.username ? `<small>@${esc(m.username)}</small>` : ''}</span></td><td>${SLOTS.some(x => x.k === sl) ? slotPill(sl) : '<span class="muted">–</span>'}</td>
-        <td><div class="dc-sel"><select data-dlink="${esc(did)}" aria-label="Chatteur de ${esc(m.name || did)}"><option value="">— À relier —</option>${cs.concat(cid && S.chatters[cid]?.active === false ? [{ id: cid, ...S.chatters[cid] }] : []).map(c => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.name)}${c.discordId && c.discordId !== did ? ' (déjà relié)' : ''}</option>`).join('')}</select>${s ? `<button class="btn sm" type="button" data-act="dcLink" data-did="${esc(did)}" data-c="${s.id}">${IC.link}Relier à ${esc(s.name)}</button>` : cid ? `<span class="pill good">${IC.check}Relié</span>` : ''}</div></td></tr>`; }).join('')}
+    <div class="tbl-wrap"><table class="dc-tbl nm-tbl dc-grp"><thead><tr><th>Membre Discord</th><th>Shift du bot</th><th>Chatteur dans l'app</th></tr></thead><tbody>
+    ${grpRow('dc:ok', 'Reliés', okL.length, 3, 'ok')}${nmOpen('dc:ok') ? okL.map(tr).join('') || none('Aucun compte relié pour l’instant.') : ''}
+    ${grpRow('dc:todo', 'Pas reliés', todo.length, 3, 'todo')}${nmOpen('dc:todo') ? todo.map(tr).join('') || none('Tous les comptes sont reliés.') : ''}
     </tbody></table></div></div>`;
 }
 async function dcLink(did, cid) {
