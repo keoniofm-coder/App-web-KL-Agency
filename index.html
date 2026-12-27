@@ -3539,6 +3539,163 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
   .sv-afk li { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "i w b" "i d t"; row-gap: 1px }
   .sv-afk-i { grid-area: i } .sv-afk-w { grid-area: w } .sv-afk li b { grid-area: b } .sv-afk-d { grid-area: d; font-size: 12px } .sv-afk-t { grid-area: t; font-size: 12px; text-align: right }
 }
+/* ===== v87 : Accueil, fiche chatteur, recherche, planning à glisser, et un style plus calme partout ===== */
+:root[data-theme="dark"] { --bg: #0A0A0D; --surface: #121216; --surface-2: #1A1A1F; --line: #212128; --side: #0E0E12; --muted: #93939F; --hi: rgba(255, 255, 255, .045) }
+:root { --hi: transparent; --ease: cubic-bezier(.2, .8, .2, 1) }
+.card, .tile, .kpi { box-shadow: inset 0 1px 0 var(--hi) }
+.tile { background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--c) 8%, transparent), transparent 55%), var(--surface) }
+.tile.hl { background: radial-gradient(120% 130% at 95% -10%, color-mix(in srgb, var(--money) 20%, transparent), transparent 62%), var(--surface); border-color: color-mix(in srgb, var(--money) 26%, var(--line)) }
+.v-dash .tiles.t3 .tile::after { width: 58px; height: 58px; top: 16px; right: 18px; transform: none; filter: none }
+.v-pay .tiles .tile::after, .v-bonus .tiles .tile::after { transform: none; filter: none; width: 38px; height: 38px }
+:is(.v-dash, .v-perso) .dc-stack { box-shadow: none; border-radius: 6px 6px 2px 2px }
+.btn, .navstep, .seg button, .nav button, .icon-btn, .hm-pw, .fd-r, .ck-i { transition: background .16s, border-color .16s, color .16s, transform .16s var(--ease) }
+.btn:active, .navstep:active { transform: scale(.97) }
+.stb button:not(.on), .pl-stb button:not(.on) { background: transparent }
+.pb, .pill, .chip { letter-spacing: 0 }
+th { letter-spacing: 0; text-transform: none; font-size: 12px; font-weight: 500 }
+.kpi .l, .de-l, .sv-k::before, .tm-k::before { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important }
+.who[data-cf], [data-cf] { cursor: pointer }
+.who[data-cf]:hover b, .hm-pw:hover b, .tm-n[data-cf]:hover b, .sv-who[data-cf]:hover b { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent); text-underline-offset: 3px }
+.who[data-cf] .av { transition: transform .18s var(--ease) } .who[data-cf]:hover .av { transform: scale(1.08) }
+@keyframes klIn { from { opacity: 0; transform: translateY(6px) } }
+#view.enter { animation: klIn .28s var(--ease) }
+/* une barre ne passe plus sous le texte (Par créneau) */
+@media (min-width: 761px) { .v-dash .dash-share:not(.ds-wide) .ds-row { grid-template-columns: minmax(70px, 96px) minmax(0, 1fr) auto 46px; gap: 10px } .v-dash .dash-share:not(.ds-wide) .ds-tr { min-width: 0; height: 6px } .v-dash .ds-v small { white-space: nowrap } .v-dash .dash-share:not(.ds-wide) .ds-row:has(.slp) { grid-template-columns: minmax(70px, 96px) minmax(0, 1fr) 46px } .v-dash .dash-share:not(.ds-wide) .ds-row:has(.slp) .ds-tr { display: none } }
+
+/* petits titres : la même écriture partout, sans majuscules forcées */
+.kpi .l, .tile-l, .srow.head, .lh, .sl-head, .hb-sub, tr.grp-row td, .fl, .imp-sub, .imp-kpis span, .pl-modal .pl-sub, .ps-modal .ps-el, .sv-au-t span, .sv-sh, .sv-kc > span, .sv-afk-h b, .v-suivi .sv-head, .v-sales .sl-cols, .v-perso .ps-kick, .v-perso .ps-hs span, .v-perso .ps-sec, .v-dash .de-share small, .v-dash .de-stats dt, .v-dash .de-sec h3, :is(.v-dash, .v-perso) .dc-stats dt, .v-pay :is(.pay-kick, .pay-cap, .pay-hd, .pay-dlh, .pay-brh, .pay-ph, .pay-grp b), .v-bonus :is(.pay-hd, .pay-brh, .pay-ph), .v-plan :is(.pl-fl, .pl-corner span, .pl-gl) { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12.5px }
+.v-dash :is(.dr, .hist-rt) td[data-l]::before, .v-dash .dr.wyon .dr-pu::before, .v-dash .hist-rt td.hr-pt::before, .v-pay .pay-nums > span::before, .v-pay .pay-da .pay-dr > .n::before, .v-pay .pay-bri > .n[data-l]::before, .v-pay .pay-pr > .n[data-l]::before, .v-suivi .sv-k::before, .v-team .tm-tbl td.tm-k::before { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 11.5px !important }
+.v-perso .ps-sec { font: 600 17px var(--f-display); color: var(--fg); letter-spacing: -.02em } .v-perso .ps-kick { font-size: 14px } .v-pay .pay-grp b { font-weight: 600 }
+/* statut mis par l'app : une info discrète, pas un bouton bleu sur chaque ligne */
+.v-suivi .sv-apptag:not(.diff) { background: none; border: 0; padding: 0; color: var(--muted); font-weight: 500 }
+/* planning : le nombre ne pousse plus la première ligne, et un chatteur tient sur une ligne modèle + box */
+.v-plan .pv-daycard .pv-k { display: none } .v-plan .pv-daycard :is(.pv-nb, .pv-n):first-of-type { margin-right: 0; width: 100% }
+.v-plan .pv-rr > div:has(> .pld-ra > :only-child):has(> .pld-bx > :only-child) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px } .v-plan .pv-rr > div:has(> .pld-ra > :only-child):has(> .pld-bx > :only-child) > b { flex: 1 1 100% } .v-plan .pv-rr > div:has(> .pld-ra > :only-child):has(> .pld-bx > :only-child) > :is(.pld-ra, .pld-bx) { margin: 0 }
+.v-plan .pld-ra:has(> :only-child) + .pld-bx:has(> :only-child) span { font-size: 0; gap: 0 } .v-plan .pld-ra:has(> :only-child) + .pld-bx:has(> :only-child) i { display: none } .v-plan .pld-ra:has(> :only-child) + .pld-bx:has(> :only-child) b { font-size: 13px }
+.v-plan .pld-roster .pl-pb { font-size: 12px; font-weight: 600 } .v-plan .pld-roster .pl-agn { font-size: 13px; font-weight: 500 } .v-plan .pld-bx b { font-weight: 650 }
+.v-plan .pl-agn { overflow: visible; flex: none }
+
+@media (min-width: 761px) { .v-plan .pv-rr > div:has(> .pld-ra > :only-child) > .pld-bx:has(> :only-child) { flex: 1 1 100% } }
+
+/* classement : rien à dire quand le rang ne bouge pas */
+.hist-pod-d .hist-mv.flat { display: none } .hist-mv.flat { background: none; color: var(--muted) }
+
+/* bouton Rechercher dans le menu */
+.ck-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--ctl); color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer }
+.ck-btn:hover { color: var(--fg); border-color: color-mix(in srgb, var(--line) 50%, var(--muted)) } .ck-btn:focus-visible { outline: 2px solid var(--accent) }
+.ck-btn svg { width: 17px; height: 17px; flex: none } .ck-btn span { flex: 1 } .ck-btn kbd { font: 500 12px var(--f-body); color: var(--muted) }
+
+/* ---------- Accueil ---------- */
+.hm { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+.hm-l { font-size: 13px; font-weight: 500; color: var(--muted) }
+.hm .bad { color: var(--bad) }
+.hm-day { padding: 24px 26px 18px }
+.hm-dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap }
+.hm-ca { display: flex; flex-direction: column; gap: 4px }
+.hm-big { font-size: 54px; font-weight: 650; line-height: 1; letter-spacing: -.05em; margin: 4px 0 6px }
+.hm-s { font-size: 14px; color: var(--muted) } .hm-s b { color: var(--fg); font-weight: 600 } .hm-s b.up { color: var(--good) } .hm-s b.dn { color: var(--bad) }
+.hm-goal { all: unset; box-sizing: border-box; cursor: pointer; width: min(360px, 100%); display: flex; flex-direction: column; gap: 9px; padding: 14px 16px; border-radius: 16px; background: var(--surface-2) }
+.hm-goal:hover { background: color-mix(in srgb, var(--surface-2) 90%, var(--fg)) } .hm-goal:focus-visible { outline: 2px solid var(--accent) }
+.hm-goal.none { gap: 3px; border: 1px dashed var(--ctl-line); background: none } .hm-goal.none b { font-weight: 600 } .hm-goal small { font-size: 12.5px; color: var(--muted) }
+.hm-gl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 500; color: var(--muted) } .hm-gl b { color: var(--fg); font-size: 15px; font-weight: 650 }
+.hm-gb { position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 9%, transparent) } .hm-gb i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--money) } .hm-gb u { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--fg); box-shadow: 0 0 0 2px var(--surface-2) }
+.hm-gs { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted) } .hm-gs b { color: var(--fg); font-weight: 600 }
+/* 24 heures */
+.hm-ch { margin-top: 20px }
+.hm-bars { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); height: 148px; border-bottom: 1px solid var(--line); touch-action: pan-y }
+.hm-bars > span { position: relative; padding: 0 12%; display: flex; align-items: flex-end }
+.hm-bars i { display: block; width: 100%; min-height: 2px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--c) 78%, var(--surface)) }
+.hm-bars .now i { background: var(--c) } .hm-bars .hv i { filter: brightness(1.15) }
+.hm-bars u { position: absolute; left: 6%; right: 6%; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--fg) 46%, transparent) } .hm-bars .fut u { background: color-mix(in srgb, var(--fg) 24%, transparent) }
+.hm-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); display: flex; flex-direction: column; padding: 8px 11px; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: 12.5px; line-height: 1.35; white-space: nowrap; pointer-events: none; z-index: 3 } .hm-tip[hidden] { display: none } .hm-tip b { font-weight: 500 } .hm-tip span { font-size: 15px; font-weight: 650 } .hm-tip small { font-size: 12px; opacity: .72 }
+.hm-cf { display: grid; grid-template-columns: 2fr 6fr 6fr 6fr 4fr; margin-top: 8px }
+.hm-cf > span { display: flex; flex-direction: column; min-width: 0; padding: 4px 6px 4px 8px; font-size: 13px; line-height: 1.3; border-left: 2px solid transparent } .hm-cf > span[style] { border-left-color: color-mix(in srgb, var(--c) 60%, transparent) }
+.hm-cf b { font-weight: 500; color: var(--muted) } .hm-cf em { font-style: normal; font-weight: 600 } .hm-cf .on b { color: var(--c); font-weight: 600 }
+.hm-ch.flat .hm-cf { grid-template-columns: 0 repeat(4, 1fr) }
+.hm-lg { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 0; font-size: 12.5px; color: var(--muted) } .hm-lg span { display: inline-flex; align-items: center; gap: 7px } .hm-lg i { width: 9px; height: 9px; border-radius: 3px; background: var(--sl-soir) } .hm-lg u { width: 12px; height: 2px; background: color-mix(in srgb, var(--fg) 46%, transparent) }
+/* shift en cours */
+.hm-2 { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 14px; align-items: start } .hm-r { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+.hm-lh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px } .hm-lh h2 { font-size: 19px } .hm-lh p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted) } .hm-lh p b { font-weight: 600 }
+.hm-n { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--surface-2) }
+.hm-tl { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; font-size: 12.5px; font-weight: 500; color: var(--muted) } .hm-tl > i { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden } .hm-tl u { display: block; height: 100%; border-radius: 2px; background: var(--c) }
+.hm-p { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 96px; align-items: center; gap: 6px 14px; padding: 11px 0; border-top: 1px solid var(--line) } .hm-p:first-child { border-top: 0 }
+.hm-p.out { opacity: .55 }
+.hm-p.al { margin: 0 -12px; padding: 12px; border-radius: 14px; border-top-color: transparent; background: color-mix(in srgb, var(--c) 8%, transparent) } .hm-p.al + .hm-p.al { margin-top: 6px } .hm-p.al + .hm-p { border-top-color: transparent }
+.hm-pw { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; min-width: 0; border-radius: 10px } .hm-pw:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.hm-pa { position: relative; flex: none } .hm-pa .av { width: 38px; height: 38px; font-size: 14px; font-weight: 650 } .hm-pa i { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%; background: var(--c); border: 2.5px solid var(--surface) }
+.hm-pn { min-width: 0; display: flex; flex-direction: column; line-height: 1.35 } .hm-pn b { font-size: 15px; font-weight: 600 } .hm-pn small { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 13px; color: var(--muted) } .hm-m { white-space: nowrap } .hm-m i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px } .hm-m em { font-style: normal; color: color-mix(in srgb, var(--fg) 82%, transparent) }
+.hm-st { min-width: 0; line-height: 1.35 } .hm-st b { display: block; font-size: 14px; font-weight: 550 } .hm-p.al .hm-st b { color: var(--c) } .hm-st small { font-size: 12.5px; color: var(--muted) }
+.hm-pv { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; line-height: 1.2 } .hm-pv b { font-size: 15px; font-weight: 650 } .hm-pv small { font-size: 12px; color: var(--muted) } .hm-pb { width: 78px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 9%, transparent); overflow: hidden } .hm-pb i { display: block; height: 100%; border-radius: 2px; background: var(--money) }
+.hm-act { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; padding-left: 50px } .hm-p.al .btn { background: var(--surface) }
+/* à régler, ensuite */
+.hm-todo ul { list-style: none; margin: 10px 0 0; padding: 0 } .hm-todo li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line) } .hm-todo li:first-child { border-top: 0 }
+.hm-todo li > i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); align-self: start; margin-top: 6px } .hm-todo li b { display: block; font-size: 14px; font-weight: 550; line-height: 1.35 } .hm-todo li small { font-size: 12.5px; color: var(--muted) } .hm-todo li .btn { white-space: nowrap }
+.hm-more { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; padding: 10px 0 2px; font-size: 13px; font-weight: 550; color: color-mix(in srgb, var(--accent) 60%, var(--fg)) } .hm-more:hover { color: var(--fg) } .hm-more:focus-visible { outline: 2px solid var(--accent) }
+.hm-ok { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; font-size: 14px; color: var(--good) } .hm-ok svg { width: 18px; height: 18px } .hm-no { margin: 12px 0 2px; font-size: 14px; color: var(--muted) }
+.hm-av { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px } .hm-ap { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px 5px 5px; border-radius: 20px; background: var(--surface-2); font-size: 13.5px; font-weight: 500 } .hm-ap .av { width: 26px; height: 26px } .hm-ap:hover { background: color-mix(in srgb, var(--surface-2) 88%, var(--fg)) } .hm-ap:focus-visible, .hm-off button:focus-visible { outline: 2px solid var(--accent) }
+.hm-off button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 8px; width: 100%; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px } .hm-off .hm-l { display: block; padding-bottom: 8px } .hm-off button b { font-weight: 500; color: var(--muted) } .hm-off button small { font-size: 13px; color: var(--muted) } .hm-off button:hover { color: color-mix(in srgb, var(--accent) 55%, var(--fg)) }
+
+/* message avec Annuler */
+.toast { display: flex; align-items: center; gap: 14px } .toast button { all: unset; cursor: pointer; font-weight: 650; padding: 4px 10px; margin: -4px -8px -4px 0; border-radius: 8px; background: color-mix(in srgb, currentColor 16%, transparent) } .toast button:hover { background: color-mix(in srgb, currentColor 26%, transparent) } .toast button:focus-visible { outline: 2px solid currentColor }
+
+/* ---------- recherche rapide ---------- */
+.ck-ov { place-items: start center !important; padding-top: 12vh !important }
+.modal.ck-modal { width: min(600px, calc(100vw - 32px)); max-width: none; padding: 0; gap: 0; overflow: hidden; max-height: 66vh; display: flex; flex-direction: column }
+.ck-in { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 20px; border-bottom: 1px solid var(--line); flex: none } .ck-in svg { width: 20px; height: 20px; color: var(--muted); flex: none } .modal .ck-in input[type=text] { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 14px 0; font-size: 17px; font-weight: 500 } .ck-in button { all: unset; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); padding: 6px 8px; border-radius: 8px } .ck-in button:hover { color: var(--fg) }
+.ck-l { overflow-y: auto; padding: 6px 8px 10px; overscroll-behavior: contain } .ck-g { padding: 12px 12px 6px; font-size: 12.5px; font-weight: 500; color: var(--muted) } .ck-l .hm-no { padding: 8px 12px 14px }
+.ck-i { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px } .ck-i[aria-selected="true"] { background: var(--surface-2) } .ck-i .av, .ck-ic { width: 32px; height: 32px; flex: none } .ck-ic { display: grid; place-items: center; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent) } .ck-ic svg { width: 17px; height: 17px } .ck-t { flex: 1; min-width: 0; line-height: 1.3 } .ck-t b { display: block; font-size: 14.5px; font-weight: 550 } .ck-t small { font-size: 12.5px; color: var(--muted) } .ck-i > svg { width: 15px; height: 15px; color: var(--muted); opacity: 0 } .ck-i[aria-selected="true"] > svg { opacity: 1 }
+
+/* ---------- fiche chatteur ---------- */
+.modal.cf-modal { padding: 0; gap: 0; overflow: hidden; display: flex; flex-direction: column; outline: none }
+@keyframes cfIn { from { transform: translateX(40px); opacity: 0 } }
+@media (min-width: 761px) { .overlay.cf-ov { place-items: stretch end; padding: 14px } .modal.cf-modal { width: 500px; max-width: none; height: calc(100vh - 28px); max-height: none; border-radius: 22px; animation: cfIn .28s var(--ease) } }
+.cf-h { display: flex; align-items: center; gap: 14px; padding: 22px 22px 14px; flex: none } .cf-h .av { width: 52px; height: 52px; font-size: 19px; font-weight: 650 } .cf-t { flex: 1; min-width: 0 } .cf-t h2 { font-size: 23px; line-height: 1.15 } .cf-t p { margin: 2px 0 0; font-size: 14px; color: var(--muted) }
+.cf-b { overflow-y: auto; padding: 0 22px 26px; overscroll-behavior: contain } .cf-b section { padding: 20px 0 0; margin-top: 20px; border-top: 1px solid var(--line) } .cf-b h3 { font-size: 15px; font-weight: 600; letter-spacing: -.01em } .cf-b h3 small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0 }
+.cf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px } .cf-tags:empty { display: none } .cf-lv { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500 } .cf-lv i { width: 8px; height: 8px; border-radius: 50%; background: var(--c) }
+.cf-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px } .cf-acts button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 14px; background: var(--surface-2); font-size: 13px; font-weight: 500; transition: background .16s } .cf-acts button:hover { background: color-mix(in srgb, var(--surface-2) 88%, var(--fg)) } .cf-acts button:focus-visible { outline: 2px solid var(--accent) } .cf-acts svg { width: 19px; height: 19px; color: color-mix(in srgb, var(--accent) 60%, var(--fg)) }
+.cf-ch { position: relative; display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); height: 96px; margin-top: 14px; border-bottom: 1px solid var(--line) } .cf-ch > span { display: flex; align-items: flex-end; padding: 0 1.5px } .cf-ch i { width: 100%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--money) 70%, var(--surface)) } .cf-ch .td i { background: var(--money) } .cf-ch > span:hover i { background: var(--money) } .cf-ch u { position: absolute; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--fg) 34%, transparent); pointer-events: none }
+.cf-cx { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--muted) } .cf-rd { color: var(--fg); font-weight: 500 }
+.cf-mh { display: flex; justify-content: space-between; align-items: center } .cf-mh > span { display: flex; gap: 6px } .cf-mh .navstep { min-width: 34px; height: 34px } .navstep:disabled { opacity: .35; pointer-events: none }
+.cf-kg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin: 14px 0 20px } .cf-kg div { min-width: 0 } .cf-kg span { display: block; font-size: 13px; color: var(--muted) } .cf-kg b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.03em; line-height: 1.3 } .cf-kg small { font-size: 12.5px; color: var(--muted) }
+.cf-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px } .cf-cal em { font-style: normal; font-size: 12px; color: var(--muted); text-align: center; padding-bottom: 2px } .cf-cal em + span { grid-column-start: calc(var(--o) + 1) }
+.cf-cal span { height: 34px; display: grid; place-items: center; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--muted); background: var(--surface-2) } .cf-cal .fu { background: none; opacity: .5 } .cf-cal .td { box-shadow: inset 0 0 0 1.5px var(--fg) }
+.cf-cal .present { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent) } .cf-cal .retard { color: var(--bg); background: var(--warn) } .cf-cal .coupure { color: var(--bg); background: var(--info) } .cf-cal .absent { color: var(--bg); background: var(--bad); font-weight: 700 } .cf-cal .off { opacity: 1; color: var(--fg); background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, color-mix(in srgb, var(--fg) 13%, transparent) 5px 7px) }
+.cf-lg { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; font-size: 12.5px; color: var(--muted) } .cf-lg span { display: inline-flex; align-items: center; gap: 6px } .cf-lg span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--k) } .cf-lg .present { --k: color-mix(in srgb, var(--good) 45%, transparent) } .cf-lg .retard { --k: var(--warn) } .cf-lg .coupure { --k: var(--info) } .cf-lg .absent { --k: var(--bad) } .cf-lg .off { --k: color-mix(in srgb, var(--fg) 24%, transparent) }
+.cf-l { list-style: none; margin: 8px 0 0; padding: 0 } .cf-l li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px } .cf-l li:first-child { border-top: 0 } .cf-ln small { display: block; font-size: 12.5px; color: var(--muted) } .cf-l b { font-weight: 600 } .cf-l .good { color: var(--good) } .cf-l .bad { color: var(--bad) } .cf-l .muted { font-weight: 500 }
+.cf-nf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 12px 0 4px } .cf-nf textarea { resize: none; padding: 9px 12px; min-height: 44px; field-sizing: content }
+.cf-b blockquote { margin: 0; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45 } .cf-nf + blockquote { border-top: 0 } .cf-b blockquote small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted) }
+
+/* remplaçant */
+.fd-modal .modal-h { align-items: flex-start } .fd-l { max-height: 52vh; overflow-y: auto; margin: 0 -10px; overscroll-behavior: contain } .fd-r { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px } .fd-r:hover, .fd-r:focus-visible { background: var(--surface-2) } .fd-r .av { width: 36px; height: 36px; font-size: 13px } .fd-n { flex: 1; min-width: 0; line-height: 1.35 } .fd-n b { display: block; font-size: 14.5px; font-weight: 600 } .fd-n small, .fd-v small { font-size: 12.5px; color: var(--muted) } .fd-v { text-align: right; line-height: 1.25 } .fd-v b { display: block; font-weight: 600 }
+
+/* planning à glisser */
+@media (hover: hover) and (min-width: 761px) { .v-plan .pv-daycard .pv-nb, .pld-idle .pv-tag { cursor: grab } .v-plan .pv-daycard .pv-n { cursor: grab } }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none } .dg { opacity: .35 }
+.dg-gh { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; display: flex; align-items: center; gap: 9px; padding: 7px 15px 7px 8px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 14px 34px rgba(0, 0, 0, .45) }
+.dg-bin { position: fixed; left: 50%; bottom: 26px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 15px 26px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--ctl-line); color: var(--bad); font-weight: 600; box-shadow: 0 14px 40px rgba(0, 0, 0, .4); animation: klIn .2s var(--ease) } .dg-bin svg { width: 18px; height: 18px } .dg-bin.dz { background: var(--bad); color: var(--bg) }
+.v-plan .pv-daycard td.dz { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 2px var(--accent) }
+
+/* ---------- téléphone ---------- */
+@media (max-width: 1100px) and (min-width: 761px) { .hm-2 { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 760px) {
+  .toast { left: 16px; right: 16px; transform: none; max-width: none; width: fit-content; margin-inline: auto; padding: 12px 16px }
+  .hm { gap: 12px } .hm .card { padding: 18px 16px } .hm-2 { grid-template-columns: minmax(0, 1fr); gap: 12px } .hm-r { gap: 12px }
+  .hm-dh { gap: 16px } .hm-big { font-size: 46px } .hm-goal { width: 100% } .hm-bars { height: 112px } .hm-ch { margin-top: 18px } .hm-cf > span { font-size: 12.5px; padding-inline: 7px 2px } .hm-cf { grid-template-columns: 2fr 6fr 6fr 6fr 4fr } .hm-cf > span:last-child { white-space: nowrap }
+  .hm-p { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px } .hm-pw { grid-row: 1 / 2 } .hm-pv { grid-column: 2; grid-row: 1 / 3; align-self: center } .hm-st { grid-column: 1; padding-left: 50px; display: flex; flex-wrap: wrap; gap: 0 7px; align-items: baseline } .hm-st b { font-size: 13.5px } .hm-act { padding-left: 0; margin-top: 6px } .hm-act .btn { flex: 1; min-height: 42px; justify-content: center } .hm-todo li .btn { min-height: 40px }
+  .overlay.ck-ov { place-items: start stretch !important; padding: env(safe-area-inset-top, 0px) 0 0 !important } .overlay.ck-ov > .modal.ck-modal { border-radius: 0 0 24px 24px; max-height: 72dvh; animation: klIn .2s var(--ease); padding: 0 } .overlay > .modal.ck-modal::before { content: none } .ck-i { padding: 10px 12px }
+  .overlay.cf-ov > .modal.cf-modal { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 34px); padding: 10px 0 0 } .overlay > .modal.cf-modal::before { margin: 0 } .cf-h { padding: 14px 18px 12px } .cf-b { padding: 0 18px calc(26px + env(safe-area-inset-bottom, 0px)) } .cf-cal span { height: 38px }
+  .v-dash .tiles.t3 .tile::after { width: 40px; height: 40px; top: 14px; right: 14px } .v-dash .tiles.t3 .tile:not(.hl)::after { content: none }
+  .v-plan .pl-stb button { font-size: 12.5px } .v-plan .pl-stb button i { display: none }
+  /* Équipe : une ligne par chatteur, le reste est dans sa fiche */
+  .v-team .tm-tbl tr.click { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 0 12px; padding: 11px 2px; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; align-items: center } .v-team .tm-tbl tr.grp-row + tr.click { border-top: 0 }
+  .v-team .tm-tbl tr.click td:first-child, .v-team .tm-tbl .tm-n { display: contents } .v-team .tm-tbl .tm-n > * { display: none } .v-team .tm-tbl .tm-n .av { display: grid; grid-column: 1; grid-row: 1 / 3; width: 38px; height: 38px } .v-team .tm-tbl .tm-n b { display: block; grid-column: 2; grid-row: 1; align-self: end } .v-team .tm-tbl .tm-n b + .pill { display: none }
+  .v-team .tm-tbl tr.click td.tm-hab { grid-column: 2; grid-row: 2; align-self: start; font-size: 13px } .v-team .tm-tbl tr.click td.tm-k { grid-column: 3; grid-row: 1 / 3; text-align: right; font-size: 15px } .v-team .tm-tbl td.tm-k::before { display: none }
+  .v-team .tm-tbl .tm-wal, .v-team .tm-tbl .tm-k:not([data-l="CA du mois"]) { display: none !important }
+  /* Suivi : trois chiffres par personne, les autres dans la fiche */
+  .v-suivi .sv-ks > .sv-k:nth-child(n+4) { display: none } .v-suivi .sv-src { display: none } .v-suivi .sv-last:has(.muted) { display: none }
+}
+@media (max-width: 900px) { .mh-ib + .mh-ib { margin-left: -4px } .side .ck-btn { display: none } }
+@media (prefers-reduced-motion: reduce) { #view.enter, .modal.cf-modal, .dg-bin, .overlay > .modal { animation: none !important } }
 </style>
 </head>
 <body>
@@ -3547,6 +3704,7 @@ input[type=text], input[type=number], input[type=date], input[type=email], input
 <div class="app">
   <aside class="side">
     <div class="brand"><img class="logo" src="data:image/webp;base64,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" alt="KL Agency"><div><b>KL Agency</b><small>Gestion de l'agence</small></div></div>
+    <button type="button" class="ck-btn" data-ck><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Rechercher</span><kbd id="ckKey">Ctrl K</kbd></button>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot"><nav class="nav nav-foot" id="navFoot" aria-label="Revenu perso"></nav><div class="thm" role="group" aria-label="Thème"><button type="button" data-theme-set="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Clair</button><button type="button" data-theme-set="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>Sombre</button></div><div id="sync"><span class="dot off"></span>Connexion…</div><button class="logout" id="access" type="button" hidden>Gérer les accès</button><button class="logout" id="logout" type="button" hidden>Se déconnecter</button></div>
   </aside>
@@ -3614,7 +3772,7 @@ const S = {
   chatters: {}, models: {}, platforms: {}, days: {}, plan: {}, att: {}, offs: {}, payouts: {}, penalties: {}, primes: {}, reattrib: {}, wallets: {}, suivi: {},
   settings: { eurUsd: 1.12, dayOffQuota: 3 },
   loaded: {}, live: false, canWrite: true, loadStart: '',
-  tab: 'dash',
+  tab: 'home',
   dash: { preset: 'month', from: '', to: '', view: 'general' },
   pl: { mode: 'day', ref: today(), model: '' },
   sales: { date: today() },
@@ -3624,7 +3782,7 @@ const S = {
 };
 // points d'extension : une vue enregistre ses actions ici (HOOK.act.monAction = (el, e) => …) au lieu de modifier act()
 const HOOK = { act: {}, seg: {}, change: [], input: [], toolsChange: [] };
-try { const t = localStorage.getItem('kl_tab'); if (t) S.tab = t; const p = localStorage.getItem('kl_plmode'); if (p) S.pl.mode = p; } catch (e) {}
+try { let t = localStorage.getItem('kl_tab'); if (t === 'dash' && !localStorage.getItem('kl_home')) t = ''; localStorage.setItem('kl_home', '1'); if (t) S.tab = t; const p = localStorage.getItem('kl_plmode'); if (p) S.pl.mode = p; } catch (e) {}
 
 /* ================= référentiel ================= */
 const sortedBy = (obj, f = 'name') => Object.entries(obj).map(([id, v]) => ({ id, ...v })).sort((a, b) => String(a[f] || '').localeCompare(String(b[f] || ''), 'fr'));
@@ -3845,6 +4003,7 @@ async function connect() {
   db.doc('config/access').onSnapshot(s => { S.access = s.exists ? s.data() : {}; schedule(); }, onErr);
   db.doc('config/discord').onSnapshot(s => { S.discord = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/discordPost').onSnapshot(s => { S.dpost = s.exists ? s.data() : null; schedule(); }, onErr);
+  db.doc('config/goals').onSnapshot(s => { S.goals = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/planning').onSnapshot(s => { S.tpl = s.exists ? s.data() : null; S.loaded.tpl = true; schedule(); }, onErr);
   db.doc('config/wysper').onSnapshot(s => { S.wyCfg = s.exists ? s.data() : null; schedule(); }, onErr);
   // état du bot : réécrit à chaque vente reçue ; on ne redessine que si ce qui est affiché change
@@ -4112,7 +4271,7 @@ const ICONS = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 };
-const TABS = [['dash', 'Tableau de bord'], ['plan', 'Planning'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes / Pénalités'], ['team', 'Équipe'], ['suivi', 'Suivi des chatteurs']];
+const TABS = [['home', 'Accueil'], ['dash', 'Tableau de bord'], ['plan', 'Planning'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes / Pénalités'], ['team', 'Équipe'], ['suivi', 'Suivi des chatteurs']];
 ICONS.bonus = ICONS.gift;
 ICONS.suivi = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.5 0 2.9.4 4 1.1M15 18l2.2 2.2L21.5 16"/></svg>';
 // sous-onglets de Planning, accessibles directement depuis le menu
@@ -4122,8 +4281,8 @@ const SUB_TABS = ['pay', 'bonus'];
 // onglets du bas du menu, juste au-dessus du choix du thème
 const FOOT_TABS = [['perso', 'Revenu perso']];
 // accès par onglet, réglé dans « Gérer les accès » : config/access.tabs[onglet] = e-mails autorisés (liste vide = tous les membres)
-const ACCESS_KEYS = [['dash', 'Tableau de bord'], ['plan', 'Planning'], ['off', 'Day off'], ['att', 'Pointage'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes/Pénalités'], ['team', 'Équipe'], ['suivi', 'Suivi des chatteurs'], ['perso', 'Revenu perso'], ['access', 'Gérer les accès']];
-const accList = k => { const t = S.access?.tabs || {}; const l = Array.isArray(t[k]) ? t[k] : k === 'perso' && Array.isArray(S.access?.perso) ? S.access.perso : k === 'bonus' && Array.isArray(t.pay) ? t.pay : k === 'suivi' && Array.isArray(t.team) ? t.team : []; return l.map(x => String(x).toLowerCase()); };
+const ACCESS_KEYS = [['home', 'Accueil'], ['dash', 'Tableau de bord'], ['plan', 'Planning'], ['off', 'Day off'], ['att', 'Pointage'], ['sales', 'Ventes/Import'], ['pay', 'Paies'], ['bonus', 'Primes/Pénalités'], ['team', 'Équipe'], ['suivi', 'Suivi des chatteurs'], ['perso', 'Revenu perso'], ['access', 'Gérer les accès']];
+const accList = k => { const t = S.access?.tabs || {}; const l = Array.isArray(t[k]) ? t[k] : k === 'perso' && Array.isArray(S.access?.perso) ? S.access.perso : k === 'bonus' && Array.isArray(t.pay) ? t.pay : k === 'home' && Array.isArray(t.dash) ? t.dash : k === 'suivi' && Array.isArray(t.team) ? t.team : []; return l.map(x => String(x).toLowerCase()); };
 const canSee = k => !S.me || !accList(k).length || accList(k).includes(S.me);
 const viewKey = () => S.tab === 'plan' ? (plIsSub() ? S.pl.mode : 'plan') : S.tab;
 // onglet affiché non autorisé : on bascule sur le premier autorisé (false s'il n'y en a aucun)
@@ -4136,7 +4295,7 @@ function accRedirect() {
 const footTabs = () => FOOT_TABS.filter(([k]) => canSee(k));
 const plIsSub = () => PL_SUBS.some(x => x[0] === S.pl.mode);
 if (![...TABS, ...FOOT_TABS].some(t => t[0] === S.tab)) S.tab = 'dash';
-function setTab(t) { S.tab = t; try { localStorage.setItem('kl_tab', t); } catch (e) {} render(); window.scrollTo(0, 0); }
+function setTab(t) { const vw = $('#view'); vw.classList.remove('enter'); S.tab = t; requestAnimationFrame(() => vw.classList.add('enter')); try { localStorage.setItem('kl_tab', t); } catch (e) {} render(); window.scrollTo(0, 0); }
 // thème clair / sombre, retenu sur cet appareil
 const themeNow = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 function themeSync() { $$('.thm [data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === themeNow()))); }
@@ -4157,7 +4316,7 @@ const navClosed = () => { try { return JSON.parse(localStorage.getItem('kl_navc'
 function navTree(cur) {
   const closed = navClosed();
   const b = (k, l, pm, sub) => `<button type="button" data-t="${k}" ${pm ? `data-pm="${pm}"` : ''} class="${sub ? 'nsub' : ''}" ${cur(k, pm) ? 'aria-current="page"' : ''}>${pm ? ICONS[pm] : ICONS[k]}<span>${l}</span></button>`;
-  let h = [['dash', 'Tableau de bord'], ['perso', 'Revenu perso']].filter(([k]) => canSee(k)).map(([k, l]) => b(k, l)).join('');
+  let h = [['home', 'Accueil'], ['dash', 'Tableau de bord'], ['perso', 'Revenu perso']].filter(([k]) => canSee(k)).map(([k, l]) => b(k, l)).join('');
   NAV_GROUPS.forEach(G => {
     const its = G.items.filter(([k, , pm]) => canSee(pm || k)); if (!its.length) return;
     const here = its.some(([k, , pm]) => cur(k, pm)), open = !closed[G.g];
@@ -4218,8 +4377,8 @@ const MOBI = {
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4"/></svg>',
 };
 // les 3 onglets de la barre : Accueil, Pointage, Ventes (ou les suivants si l'accès manque)
-const MOB_TABS = [['dash', '', 'Accueil'], ['plan', 'att', 'Pointage'], ['sales', '', 'Ventes'], ['plan', '', 'Planning'], ['pay', '', 'Paies'], ['team', '', 'Équipe'], ['plan', 'off', 'Day off'], ['perso', '', 'Revenu']];
-const MOB_COL = { dash: '#6C8CF5', plan: '#E0A23B', att: '#3FB27F', off: '#E26D5A', sales: '#3D9BE9', pay: '#9C7CF0', bonus: '#3FB27F', team: '#E05A9A', suivi: '#7A5BC4', perso: '#E8B04A', access: '#8D8D99', theme: '#8D8D99', logout: '#E26D5A' };
+const MOB_TABS = [['home', '', 'Accueil'], ['plan', 'att', 'Pointage'], ['dash', '', 'Chiffres'], ['sales', '', 'Ventes'], ['plan', '', 'Planning'], ['pay', '', 'Paies'], ['team', '', 'Équipe'], ['plan', 'off', 'Day off'], ['perso', '', 'Revenu']];
+const MOB_COL = { home: '#4FBF8F', dash: '#6C8CF5', plan: '#E0A23B', att: '#3FB27F', off: '#E26D5A', sales: '#3D9BE9', pay: '#9C7CF0', bonus: '#3FB27F', team: '#E05A9A', suivi: '#7A5BC4', perso: '#E8B04A', access: '#8D8D99', theme: '#8D8D99', logout: '#E26D5A' };
 const mobCur = (k, pm) => k === 'plan' ? S.tab === 'plan' && (pm ? S.pl.mode === pm : !plIsSub()) : S.tab === k;
 function mobShell() {
   const tabs = MOB_TABS.filter(([k, pm]) => canSee(pm || k)).slice(0, 3);
@@ -4228,7 +4387,7 @@ function mobShell() {
   $('#tabbar').innerHTML = tb(tabs[0]) + tb(tabs[1]) + `<button type="button" class="tb-fab" data-mob="add" aria-label="Ajouter" aria-haspopup="dialog">${MOBI.plus}</button>` + tb(tabs[2])
     + `<button type="button" data-mob="menu" aria-haspopup="dialog" ${onTab ? '' : 'aria-current="page"'}>${MOBI.menu}<span>Menu</span></button>`;
   const logo = $('.side .logo'); const dk = themeNow() === 'dark';
-  $('#mhead').innerHTML = `${logo ? `<img class="mh-logo" src="${logo.src}" alt="">` : ''}<div class="mh-t"><b>${esc($('#ttl').textContent)}</b><small>${S.live ? '<span class="dot"></span>Synchronisé' : '<span class="dot off"></span>Aperçu local'}</small></div><button type="button" class="mh-ib" data-theme-set="${dk ? 'light' : 'dark'}" aria-label="${dk ? 'Passer en mode clair' : 'Passer en mode sombre'}">${dk ? MOBI.sun : MOBI.moon}</button>`;
+  $('#mhead').innerHTML = `${logo ? `<img class="mh-logo" src="${logo.src}" alt="">` : ''}<div class="mh-t"><b>${esc($('#ttl').textContent)}</b><small>${S.live ? '<span class="dot"></span>Synchronisé' : '<span class="dot off"></span>Aperçu local'}</small></div><button type="button" class="mh-ib" data-ck aria-label="Rechercher">${HI.search}</button><button type="button" class="mh-ib" data-theme-set="${dk ? 'light' : 'dark'}" aria-label="${dk ? 'Passer en mode clair' : 'Passer en mode sombre'}">${dk ? MOBI.sun : MOBI.moon}</button>`;
 }
 function mobGo(k, pm) {
   if (k === 'plan') { const m = pm || 'day'; if (!pm) S.pl.cal = m; S.pl.mode = m; try { localStorage.setItem('kl_plmode', m); } catch (x) {} }
@@ -4237,7 +4396,7 @@ function mobGo(k, pm) {
 const mobSheet = (title, body) => modal(`<div class="modal-h"><h2>${title}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>${body}`, 'sm sheet-menu');
 // Menu : toutes les pages en tuiles, plus le thème (et les accès / la déconnexion sur le vrai site)
 function mobMenu() {
-  const its = [['dash', '', 'Tableau de bord'], ['plan', '', 'Planning'], ['plan', 'att', 'Pointage'], ['plan', 'off', 'Day off'], ['sales', '', 'Ventes / Import'], ['pay', '', 'Paies'], ['bonus', '', 'Primes / Pénalités'], ['team', '', 'Équipe'], ['suivi', '', 'Suivi des chatteurs'], ['perso', '', 'Revenu perso']].filter(([k, pm]) => canSee(pm || k));
+  const its = [['home', '', 'Accueil'], ['dash', '', 'Tableau de bord'], ['plan', '', 'Planning'], ['plan', 'att', 'Pointage'], ['plan', 'off', 'Day off'], ['sales', '', 'Ventes / Import'], ['pay', '', 'Paies'], ['bonus', '', 'Primes / Pénalités'], ['team', '', 'Équipe'], ['suivi', '', 'Suivi des chatteurs'], ['perso', '', 'Revenu perso']].filter(([k, pm]) => canSee(pm || k));
   const tile = (attrs, ic, l, c, on) => `<button type="button" class="mm-t ${on ? 'on' : ''}" ${attrs} style="--c:${c}"><span class="mm-i">${ic}</span><span>${l}</span></button>`;
   let h = its.map(([k, pm, l]) => tile(`data-mnav="${k}" ${pm ? `data-pm="${pm}"` : ''}`, pm ? ICONS[pm] : ICONS[k], l, MOB_COL[pm || k], mobCur(k, pm))).join('');
   const acc = $('#access'), out = $('#logout'); const dk = themeNow() === 'dark';
@@ -4297,9 +4456,9 @@ function render() {
   if (!Object.keys(S.chatters).length && S.tab !== 'team') { $('#tools').innerHTML = ''; $('#sub').textContent = ''; v.innerHTML = `<div class="card empty"><h3>Bienvenue sur KL Agency</h3><p>Ajoute d'abord tes plateformes, tes modèles et tes chatteurs dans l'onglet Équipe.</p><div class="acts"><button class="btn primary" type="button" data-act="goteam">Aller dans Équipe</button></div></div>`; return; }
   if (!allowed) { $('#tools').innerHTML = ''; $('#sub').textContent = ''; v.className = ''; v.innerHTML = `<div class="card empty"><h3>Aucun onglet ouvert pour toi</h3><p>Demande à Kéoni de t'ouvrir les onglets dont tu as besoin.</p></div>`; return; }
   const sx = window.scrollY;
-  v.className = 'v-' + S.tab;
+  v.className = 'v-' + S.tab + (v.classList.contains('enter') ? ' enter' : '');
   // si un onglet plante, on le dit clairement (avec l'erreur) au lieu de laisser l'écran précédent
-  try { ({ dash: viewDash, plan: viewPlan, sales: viewSales, pay: viewPay, bonus: viewBonus, team: viewTeam, suivi: viewSuivi, perso: viewPerso })[S.tab](); }
+  try { ({ home: viewHome, dash: viewDash, plan: viewPlan, sales: viewSales, pay: viewPay, bonus: viewBonus, team: viewTeam, suivi: viewSuivi, perso: viewPerso })[S.tab](); }
   catch (err) {
     console.error(err);
     const where = String(err && err.stack || '').split('\n').slice(1, 3).map(x => x.trim().replace(/\(?(https?|file):[^)]*\/([^/)]+)\)?/g, '$2')).join(' ← ');
@@ -4309,7 +4468,7 @@ function render() {
   segSlide();
 }
 const kpi = (l, v, s = '', cls = '') => `<div class="kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
-const whoHtml = (id, sub = '', sm = false) => `<div class="who"><span class="av ${sm ? 'sm' : ''}" style="background:${chatterColor(id)}">${esc(initials(cName(id)))}</span><div style="min-width:0"><b>${esc(cName(id))}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+const whoHtml = (id, sub = '', sm = false) => `<div class="who" ${S.chatters[id] ? `data-cf="${id}" role="button" tabindex="0" title="Ouvrir sa fiche"` : ''}><span class="av ${sm ? 'sm' : ''}" style="background:${chatterColor(id)}">${esc(initials(cName(id)))}</span><div style="min-width:0"><b>${esc(cName(id))}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
 const seg = (name, cur, opts) => `<div class="seg" data-seg="${name}">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
 const dlt = (a, b, inverse = false) => {
   if (!b && !a) return '<span class="delta flat">=</span>';
@@ -5315,7 +5474,7 @@ function svRow(c, B, n) {
   const tag = e.app ? `<span class="sv-apptag" title="Statut donné par l'app avec ses chiffres du mois">🤖 statut de l'app</span>` : au && man && au.k !== man ? `<span class="sv-apptag diff" title="Toi : ${esc(svOf(man).s)} · l'app : ${esc(svOf(au.k).s)}">🤖 l'app dit ${esc(svOf(au.k).s)}</span>` : '';
   const att = !a.n ? '' : a.ret && a.ab ? `${a.ret} ret. · ${a.ab} abs.` : a.ret ? `${a.ret} retard${plS(a.ret)}` : a.ab ? `${a.ab} absence${plS(a.ab)}` : x.afk?.n ? '' : 'rien à redire';
   return `<div class="sv-row ${c.active === false ? 'inact' : ''}" role="listitem" data-act="svOpen" data-id="${c.id}">
-    <span class="sv-who"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="sv-wn"><b title="${nm}">${nm}</b><small>${esc(svHab(c.id))}</small>${tag}${r ? `<span class="sv-rev ${r < today() ? 'late' : ''}">⏳ ${esc(svRevTxt(r))}</span>` : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</span></span>
+    <span class="sv-who" data-cf="${c.id}"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="sv-wn"><b title="${nm}">${nm}</b><small>${esc(svHab(c.id))}</small>${tag}${r ? `<span class="sv-rev ${r < today() ? 'late' : ''}">⏳ ${esc(svRevTxt(r))}</span>` : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</span></span>
     <span class="sv-note" data-l="Note">${au ? svScore(au) : `<span class="sv-sc none" title="Moins de ${SV_MIN} shifts ce mois-ci"><b>–</b></span>`}</span>
     <span class="sv-ks">
       ${cell('CA net', x.net ? fmt0(x.net, 'EUR') : no, x.net && x.prev ? dlt(x.net, x.prev) : '')}
@@ -5556,9 +5715,9 @@ function viewTeam() {
   const mlist = entries(monthStart(today()), today());
   if (!S.teamBy) { let v = ''; try { v = localStorage.getItem('kl_teamby') || ''; } catch (e) {} S.teamBy = v === 'model' ? 'model' : 'shift'; }
   const byM = S.teamBy === 'model';
-  $('#view').innerHTML = `<div class="card"><div class="card-head"><div><h2>Chatteurs</h2><p class="hint">${cs.filter(c => c.active !== false).length} actifs · ${byM ? 'rangés par modèle de leur shift habituel, du matin à la nuit' : 'clique sur un chatteur pour changer son shift habituel'}</p></div><div class="tm-acts">${seg('teamBy', S.teamBy, [['shift', 'Par shift'], ['model', 'Par modèle']])}<button class="btn sm primary" type="button" data-act="addchatter">+ Chatteur</button></div></div>
+  $('#view').innerHTML = `<div class="card"><div class="card-head"><div><h2>Chatteurs</h2><p class="hint">${cs.filter(c => c.active !== false).length} actifs · ${byM ? 'rangés par modèle de leur shift habituel, du matin à la nuit' : 'clique sur un nom pour ouvrir sa fiche, sur la ligne pour la modifier'}</p></div><div class="tm-acts">${seg('teamBy', S.teamBy, [['shift', 'Par shift'], ['model', 'Par modèle']])}<button class="btn sm primary" type="button" data-act="addchatter">+ Chatteur</button></div></div>
       ${cs.length ? `<div class="tbl-wrap"><table class="tm-tbl"><thead><tr><th>Nom</th><th>Shift habituel</th>${S.canWallets === false ? '' : '<th>Wallet crypto</th>'}<th class="n">Commission</th><th>Paiement</th><th class="n">Day off</th><th class="n">CA du mois</th></tr></thead><tbody>
-      ${(byM ? teamOrderByModel(cs) : teamOrder(cs)).map(({ c, head }) => `${head ? `<tr class="grp-row"><td colspan="${S.canWallets === false ? 6 : 7}">${head}</td></tr>` : ''}<tr class="click ${c.active === false ? 'inact' : ''}" data-act="editchatter" data-id="${c.id}"><td><div class="tm-n"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><b>${esc(cName(c.id))}</b>${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}${dcTag(c)}</div></td><td class="tm-hab">${habitText(c, byM)}</td>${S.canWallets === false ? '' : `<td class="tm-wal">${payWal(c.id)}</td>`}<td class="n tm-k" data-l="Commission">${pct(num(c.rate ?? 10))}</td><td class="muted tm-k" data-l="Paiement">${esc(c.method || '–')}</td><td class="n tm-k" data-l="Day off">${offsCount(c.id, today())}/${num(st.dayOffQuota) || 3}</td><td class="n tm-k" data-l="CA du mois">${fmt0(agg(mlist.filter(e => e.chatterId === c.id)).gross)}</td></tr>`).join('')}
+      ${(byM ? teamOrderByModel(cs) : teamOrder(cs)).map(({ c, head }) => `${head ? `<tr class="grp-row"><td colspan="${S.canWallets === false ? 6 : 7}">${head}</td></tr>` : ''}<tr class="click ${c.active === false ? 'inact' : ''}" data-act="editchatter" data-id="${c.id}"><td><div class="tm-n" data-cf="${c.id}" title="Ouvrir sa fiche"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><b>${esc(cName(c.id))}</b>${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}${dcTag(c)}</div></td><td class="tm-hab">${habitText(c, byM)}</td>${S.canWallets === false ? '' : `<td class="tm-wal">${payWal(c.id)}</td>`}<td class="n tm-k" data-l="Commission">${pct(num(c.rate ?? 10))}</td><td class="muted tm-k" data-l="Paiement">${esc(c.method || '–')}</td><td class="n tm-k" data-l="Day off">${offsCount(c.id, today())}/${num(st.dayOffQuota) || 3}</td><td class="n tm-k" data-l="CA du mois">${fmt0(agg(mlist.filter(e => e.chatterId === c.id)).gross)}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="empty"><p>Aucun chatteur pour le moment.</p></div>'}
     </div>
     ${teamDiscord()}
@@ -5894,10 +6053,11 @@ function confirmBox(title, text, label, fn) {
   $('[data-ok]', m).onclick = async () => { const ok = await fn(); if (ok !== false) closeModal(); };
 }
 let toastT = 0;
-function toast(msg, err) {
+function toast(msg, err, undo) {
   $$('.toast').forEach(t => t.remove());
   const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
-  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3200);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Annuler'; b.onclick = () => { t.remove(); undo(); }; t.appendChild(b); }
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), undo ? 7000 : 3200);
 }
 
 /* ================= événements ================= */
@@ -5938,17 +6098,17 @@ function act(name, el, e) {
     case 'plfilter': S.pl.model = el.dataset.v; render(); break;
     case 'plplat': S.pl.plat = el.dataset.v; render(); break;
     case 'clearweek': clearWeek(); break;
-    case 'offdel': confirmBox('Supprimer ce day off ?', `${cName(S.offs[id]?.chatterId)} · ${dLong(S.offs[id]?.date || today())}`, 'Supprimer', () => guard(() => db.doc('offs/' + id).delete(), 'Day off supprimé')); break;
-    case 'offclear': { const o = S.offs[id]; const patch = {}; planOf(o.date).filter(s => s.chatterId === o.chatterId).forEach(s => patch[s.sid] = null); guard(() => writeMap('plan', o.date, 'shifts', patch), 'Retiré du planning : le créneau est à réassigner'); break; }
+    case 'offdel': { const o = S.offs[id]; if (!o) break; guard(() => db.doc('offs/' + id).delete()).then(ok => { if (ok) toast(`Day off de ${cName(o.chatterId)} supprimé, ${dShort(o.date)}`, false, () => guard(() => db.doc('offs/' + id).set(o), 'Day off remis')); }); break; }
+    case 'offclear': { const o = S.offs[id]; const patch = {}; planOf(o.date).filter(s => s.chatterId === o.chatterId).forEach(s => patch[s.sid] = null); const back = Object.fromEntries(planOf(o.date).filter(s => s.chatterId === o.chatterId).map(s => [s.sid, tplFull(s)])); guard(() => writeMap('plan', o.date, 'shifts', patch)).then(ok => { if (ok) toast('Retiré du planning : le créneau est à réassigner', false, () => guard(() => writeMap('plan', o.date, 'shifts', back), 'Remis au planning')); }); break; }
     case 'att': { const row = el.closest('.ar'); const cur = S.att[S.pl.ref]?.marks?.[row.dataset.key]?.status; setAtt(row, { status: cur === el.dataset.st ? '' : el.dataset.st }).then(render); render(); break; }
-    case 'allpresent': { const d = S.pl.ref; const patch = {}; planOf(d).forEach(s => { const k = `${s.slot}_${s.chatterId}`; if (!S.att[d]?.marks?.[k]?.status && !isOff(s.chatterId, d)) patch[k] = { chatterId: s.chatterId, slot: s.slot, status: 'present', min: '', note: '', at: Date.now() }; }); guard(() => writeMap('att', d, 'marks', patch), 'Pointage enregistré'); break; }
+    case 'allpresent': { const d = S.pl.ref; const patch = {}; planOf(d).forEach(s => { const k = `${s.slot}_${s.chatterId}`; if (!S.att[d]?.marks?.[k]?.status && !isOff(s.chatterId, d)) patch[k] = { chatterId: s.chatterId, slot: s.slot, status: 'present', min: '', note: '', at: Date.now() }; }); const ks = Object.keys(patch); if (!ks.length) break; guard(() => writeMap('att', d, 'marks', patch)).then(ok => { if (ok) toast(`${ks.length} présent${plS(ks.length)} pointé${plS(ks.length)}`, false, () => guard(() => writeMap('att', d, 'marks', Object.fromEntries(ks.map(k => [k, null]))), 'Pointage remis comme avant')); }); break; }
     case 'sprev': S.sales.date = addDays(S.sales.date, -1); ensureRange(S.sales.date); render(); break;
     case 'snext': S.sales.date = addDays(S.sales.date, 1); render(); break;
     case 'stoday': S.sales.date = today(); render(); break;
     case 'addsale': addSaleModal('matin', ''); break;
     case 'addacct': addSaleModal(el.dataset.slot, el.dataset.c); break;
     case 'addline': S.sales.adding = S.sales.adding || {}; S.sales.adding[el.dataset.ck] = (S.sales.adding[el.dataset.ck] || 0) + 1; render(); setTimeout(() => { const s = $$(`.ln.new[data-ck="${el.dataset.ck}"] select`).pop(); s && s.focus(); }, 30); break;
-    case 'delsale': { const row = el.closest('.sl-row'); const d = S.sales.date; delete draft[d + '/' + row.dataset.key]; guard(() => writeMap('days', d, 'entries', { [row.dataset.key]: null }), 'Ligne effacée'); break; }
+    case 'delsale': { const row = el.closest('.sl-row'); const d = S.sales.date; delete draft[d + '/' + row.dataset.key]; const was = S.days[d]?.entries?.[row.dataset.key], key = row.dataset.key; guard(() => writeMap('days', d, 'entries', { [key]: null })).then(ok => { if (ok) toast('Ligne effacée', false, was ? () => guard(() => writeMap('days', d, 'entries', { [key]: was }), 'Ligne remise') : null); }); break; }
     case 'payprev': S.pay.key = halfStep(S.pay.key, -1); S.open = null; render(); break;
     case 'paynext': S.pay.key = halfStep(S.pay.key, 1); S.open = null; render(); break;
     case 'paid': e.stopPropagation(); togglePaid(id); break;
@@ -6891,7 +7051,7 @@ function planBase(d = TPL) {
           const b = bx[id], same = ids.filter(x => x !== id && bx[x].some(v => isBoxN(v) && b.includes(v)));
           return `<div class="pv-nb ${off ? 'off' : ''}"><button type="button" class="pv-n ${off ? 'off' : ''}" data-act="pvEd" data-c="${id}" data-d="${d}" data-slot="${sl.k}" title="${esc(`${cName(id)}${off ? (dem ? ' (day off ce jour-là)' : ' (day off aujourd\'hui)') : ''}${chg.has(id) ? ' · changé pour demain' : ''} · ${mo.name} ${pl.map(pName).join(', ')}`)}"><i style="background:${chatterColor(id)}"></i><span>${esc(cName(id))}</span>${chgDot(id)}${cnt(id) > 1 ? pvDbl : ''}${offTag(id)}</button><button type="button" class="pv-bxt ${b.length ? 'on' : ''} ${same.length ? 'dup' : ''}" data-act="pvBox" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" ${S.canWrite ? '' : 'disabled'} aria-haspopup="dialog" aria-label="${esc(`Box de ${cName(id)} sur ${mo.name}${b.length ? ' : ' + boxesL(b) : ''}`)}" title="${esc(same.length ? `${boxesL(b)} · même box que ${same.map(cName).join(', ')}` : b.length ? boxesL(b) : `Choisir les box de ${cName(id)} sur ${mo.name}`)}">${b.length ? esc(boxesL(b)) : '+ Box'}</button>${S.canWrite ? `<button type="button" class="pv-pls pv-mdb" data-act="attModel" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" aria-haspopup="dialog" aria-label="${esc(`Passer ${cName(id)} sur un autre modèle que ${mo.name}`)}" title="${esc(`Passer ${cName(id)} sur un autre modèle`)}">` : '<span class="pv-pls">'}${pl.map(x => `<b class="pv-pc" style="--c:${platColor(x)}">${esc(plCode(x))}</b>`).join('')}${S.canWrite ? '<svg class="pl-agc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' : '</span>'}</div>`; }).join('');
         const first = (accs.find(k => k.modelId === mo.id) || {}).key || '';
-        h += `<td><div class="pv-c">${ids.length ? `<span class="pv-k">${ids.length}</span>` : ''}${names}<button type="button" class="pv-plus" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${first}" ${S.canWrite ? '' : 'disabled'} aria-label="${esc(`Ajouter un chatteur ${sl.l.toLowerCase()} sur ${mo.name}${dem ? ' pour demain' : ''}`)}">+</button></div></td>`;
+        h += `<td data-slot="${sl.k}" data-m="${mo.id}"><div class="pv-c">${ids.length ? `<span class="pv-k">${ids.length}</span>` : ''}${names}<button type="button" class="pv-plus" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${first}" ${S.canWrite ? '' : 'disabled'} aria-label="${esc(`Ajouter un chatteur ${sl.l.toLowerCase()} sur ${mo.name}${dem ? ' pour demain' : ''}`)}">+</button></div></td>`;
       });
       h += '</tr>';
     });
@@ -6907,7 +7067,7 @@ function planBase(d = TPL) {
   const offL = l => l.map(id => `<span class="pld-tag off">${esc(cName(id))}</span>`).join('');
   if (idle.length || offT.length || offN.length) h += `<div class="card pld-idle">${idle.length ? `<div><b>${dem ? 'Pas là demain' : 'Pas dans le planning'}</b><span>${idle.map(c => `<button type="button" class="pld-tag pv-tag" data-act="pvEd" data-c="${c.id}" data-d="${d}" ${habSlot(c) ? `data-slot="${habSlot(c)}"` : ''} title="Placer ${esc(c.name)}${dem ? ' demain' : ''}"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(c.name))}</span>${esc(c.name)}${habSlots(c.shift).length ? ' ' + habSlots(c.shift).map(slotPill).join('') : ''}</button>`).join('')}</span></div>` : ''}${offT.length ? `<div><b>Day off aujourd'hui</b><span>${offL(offT)}</span></div>` : ''}${offN.length ? `<div><b>Day off demain</b><span>${offL(offN)}</span></div>` : ''}</div>`;
   if (dem) return `<div class="pl pld">${h}<p class="hint mt">Ce que tu changes ici ne vaut que pour demain, ${esc(dLong(d))} : le planning de base ne bouge pas. Si tu changes le planning de base, demain suit aussi, sauf pour les chatteurs que tu as déjà changés ici. Les chatteurs en day off sont retirés tout seuls. Le bot Discord prend ce planning pour le clocking et les tableaux de demain.</p></div>`;
-  h += `<p class="hint mt">C'est le planning de tous les jours : ce que tu changes ici vaut à partir du prochain shift qui n'a pas commencé, et les jours suivants. Les chatteurs en day off sont retirés de leur jour tout seuls. Pour le shift en cours ou le suivant seulement, passe par Discord (ou Pointage). Clique sur une box pour la changer, sur ▾ pour changer de modèle, sur un nom pour changer son créneau ou le retirer.</p>`;
+  h += `<p class="hint mt">C'est le planning de tous les jours : ce que tu changes ici vaut à partir du prochain shift qui n'a pas commencé, et les jours suivants. Les chatteurs en day off sont retirés de leur jour tout seuls. Pour le shift en cours ou le suivant seulement, passe par Discord (ou Pointage). Glisse un nom pour le changer de shift ou de modèle. Clique sur une box pour la changer, sur un nom pour tout régler.</p>`;
   return `<div class="pl pld">${h}</div>`;
 }
 // un chatteur dans le planning habituel : ses créneaux, ses comptes et ses box
@@ -7004,7 +7164,7 @@ function planDay() {
           return `<div class="pv-nb ${off ? 'off' : ''}"><button type="button" class="pv-n ${off ? 'off' : ''}" data-act="pvEd" data-c="${id}" data-d="${d}" data-slot="${sl.k}" title="${esc(`${cName(id)}${off ? ' (day off)' : ''} · ${mo.name} ${pl.map(pName).join(', ')}`)}"><i style="background:${chatterColor(id)}"></i><span>${esc(cName(id))}</span>${cnt(id) > 1 ? pvDbl : ''}${plStTag(attOf(d, sl.k, id)?.status)}</button><button type="button" class="pv-bxt ${b.length ? 'on' : ''} ${same.length ? 'dup' : ''}" data-act="pvBox" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" ${S.canWrite ? '' : 'disabled'} aria-haspopup="dialog" aria-label="${esc(`Box de ${cName(id)} sur ${mo.name}${b.length ? ' : ' + boxesL(b) : ''}`)}" title="${esc(same.length ? `${boxesL(b)} · même box que ${same.map(cName).join(', ')}` : b.length ? boxesL(b) : `Choisir les box de ${cName(id)} sur ${mo.name}`)}">${b.length ? esc(boxesL(b)) : '+ Box'}</button>${S.canWrite ? `<button type="button" class="pv-pls pv-mdb" data-act="attModel" data-d="${d}" data-slot="${sl.k}" data-c="${id}" data-m="${mo.id}" aria-haspopup="dialog" aria-label="${esc(`Passer ${cName(id)} sur un autre modèle que ${mo.name}`)}" title="${esc(`Passer ${cName(id)} sur un autre modèle`)}">` : '<span class="pv-pls">'}${pl.map(x => `<b class="pv-pc" style="--c:${platColor(x)}">${esc(plCode(x))}</b>`).join('')}${S.canWrite ? '<svg class="pl-agc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' : '</span>'}</div>`; }).join('');
         const mg = gaps.filter(k => splitAcct(k).modelId === mo.id);
         const first = mg[0] || (accs.find(k => k.modelId === mo.id) || {}).key || '';
-        h += `<td><div class="pv-c">${ids.length ? `<span class="pv-k">${ids.length}</span>` : ''}${names}${mg.length ? `<button type="button" class="pv-g" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${mg[0]}">${esc(mg.map(k => pName(splitAcct(k).platformId)).join(', '))} à couvrir</button>` : ''}<button type="button" class="pv-plus" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${first}" aria-label="${esc(`Ajouter un chatteur ${sl.l.toLowerCase()} sur ${mo.name}`)}">+</button></div></td>`;
+        h += `<td data-slot="${sl.k}" data-m="${mo.id}"><div class="pv-c">${ids.length ? `<span class="pv-k">${ids.length}</span>` : ''}${names}${mg.length ? `<button type="button" class="pv-g" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${mg[0]}">${esc(mg.map(k => pName(splitAcct(k).platformId)).join(', '))} à couvrir</button>` : ''}<button type="button" class="pv-plus" data-act="pvEd" data-d="${d}" data-slot="${sl.k}" data-acct="${first}" aria-label="${esc(`Ajouter un chatteur ${sl.l.toLowerCase()} sur ${mo.name}`)}">+</button></div></td>`;
       });
       h += '</tr>';
     });
@@ -8280,7 +8440,7 @@ async function togglePaid(id) {
   await guard(async () => {
     const ref = db.doc('payouts/' + k); const s = await ref.get();
     if (!s.exists) await ref.set({ key: k, rate, items: { [id]: val } }); else await ref.update({ rate, items: { [id]: val } });
-  }, on ? `${cName(id)} marqué payé${what} · ${fmtC(r.total)}` : `${cName(id)} repassé en attente${what}`);
+  }).then(ok => { if (ok) toast(on ? `${cName(id)} marqué payé${what} · ${fmtC(r.total)}` : `${cName(id)} repassé en attente${what}`, false, () => { if (S.pay.key === k) togglePaid(id); }); });
 }
 // abandon : chatteur parti, sa paie n'est pas versée mais reste comptée à part (tuile Abandons)
 async function toggleAband(id) {
@@ -8322,7 +8482,7 @@ function podiumRanking(from, to, prevR) {
   const max = cur[0].s.gross || 1;
   const pod = cur.slice(0, 3).map((r, i) => ({ r, i }));
   const order = pod.length === 3 ? [pod[1], pod[0], pod[2]] : pod.length === 2 ? [pod[1], pod[0]] : pod;
-  let h = `<div class="hist-podium n${pod.length}">${order.map(({ r, i }) => `<div class="hist-pod p${i + 1}">
+  let h = `<div class="hist-podium n${pod.length}">${order.map(({ r, i }) => `<div class="hist-pod p${i + 1}" ${S.chatters[r.id] ? `data-cf="${r.id}" title="Ouvrir sa fiche"` : ''}>
       <div class="hist-pod-who"><span class="hist-av" style="background:${chatterColor(r.id)}">${esc(initials(cName(r.id)))}<em aria-label="${i + 1}${i ? 'e' : 'er'}">${i + 1}</em></span>
         <b>${esc(cName(r.id))}</b><span class="hist-pod-v">${fmt0(r.s.gross)}</span>
         ${hasPrev ? `<span class="hist-pod-d">${mv(r.id, i)}${pg[r.id] ? histChip(r.s.gross, pg[r.id]) : ''}</span>` : ''}
@@ -8567,6 +8727,360 @@ HOOK.act.psEdit = () => {
     if (ok) closeModal();
   };
 };
+/* ================= v87 : Accueil en direct, fiche chatteur, recherche rapide, planning à glisser ================= */
+const HI = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+};
+ICONS.home = HI.home;
+const hmDur = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
+const hmH = t => attHm(t).replace(':', 'h');
+const SL_H = { nuit: 2, matin: 8, aprem: 14, soir: 20 }, SL_ORD = ['nuit', 'matin', 'aprem', 'soir'];
+const slLow = k => ({ matin: 'du matin', aprem: "de l'après-midi", soir: 'du soir', nuit: 'de nuit' }[k] || '');
+const slAdv = k => ({ matin: 'le matin', aprem: "l'après-midi", soir: 'le soir', nuit: 'la nuit' }[k] || '');
+// shift en cours : avant 2 h, c'est encore celui du soir de la veille
+function shiftNow() {
+  const h = new Date().getHours(), k = wySlotOfH(h), d = h < 2 ? addDays(today(), -1) : today(), a = parse(d); a.setHours(SL_H[k], 0, 0, 0);
+  return { d, k, start: +a, end: +a + 216e5 };
+}
+function shiftNext(n) { const i = SL_ORD.indexOf(n.k), k = SL_ORD[(i + 1) % 4], d = k === 'nuit' ? addDays(n.d, 1) : n.d, a = parse(d); a.setHours(SL_H[k], 0, 0, 0); return { d, k, start: +a, end: +a + 216e5 }; }
+const dayPlan = d => { const l = planOf(d); return l.length ? l : Object.entries(tplDay(d)).map(([sid, s]) => ({ sid, date: d, ...s })); };
+
+/* ---------- ventes heure par heure (Wysper) : aujourd'hui, et la moyenne des 4 mêmes jours d'avant ---------- */
+const HM = { d: '', now: null, was: null, at: 0, off: null };
+const hmHours = doc => { const h = Array(24).fill(0); if (!doc || doc.v !== 1) return null; (doc.h || []).forEach(r => { if (wyLink('m', doc.a?.[r[1]]) !== '-') h[r[0]] += num(r[7]); }); return h; };
+function hmLoad() {
+  const d = today(); if (HM.d === d || !db) return; HM.d = d; HM.now = HM.was = null; if (HM.off) HM.off();
+  HM.off = db.doc('wystats/' + d).onSnapshot(s => { HM.now = s.exists ? s.data() : null; if (S.tab === 'home') schedule(); }, onErr);
+  Promise.all([7, 14, 21, 28].map(n => db.doc('wystats/' + addDays(d, -n)).get().catch(() => null))).then(l => { HM.was = l.filter(s => s && s.exists).map(s => s.data()); if (S.tab === 'home') schedule(); });
+}
+// moyenne des mêmes jours d'avant, heure par heure
+const hmUsual = () => { const l = (HM.was || []).map(hmHours).filter(Boolean); return l.length ? Array.from({ length: 24 }, (_, i) => l.reduce((a, x) => a + x[i], 0) / l.length) : null; };
+// en avance ou en retard sur un jour habituel, à l'heure du dernier relevé du bot
+function hmPace() {
+  const now = hmHours(HM.now), us = hmUsual(); if (!now || !us) return null;
+  const t = new Date(Math.min(Date.now(), num(HM.now.at) || Date.now())), H = iso(t) === today() ? t.getHours() : 0, u = us.reduce((a, x, i) => a + (i < H ? x : i === H ? x * t.getMinutes() / 60 : 0), 0);
+  return u > 20 ? Math.round((now.reduce((a, x) => a + x, 0) / u - 1) * 100) : null;
+}
+// messages envoyés par chatteur depuis le début de l'heure (Wysper, relevé toutes les 15 min par le bot)
+function hmMsgs() {
+  const doc = HM.now, out = {}; if (!doc || doc.v !== 1) return out; const H = new Date().getHours();
+  (doc.m || []).forEach(r => { if (r[0] !== H) return; const c = wyLink('c', doc.u?.[r[2]] || ''); if (c && c !== '-') out[c] = (out[c] || 0) + num(r[3]); });
+  return out;
+}
+
+/* ---------- objectif du mois (config/goals) ---------- */
+const goalOf = m => { const g = S.goals?.m || {}; if (g[m] != null) return num(g[m]); const k = Object.keys(g).filter(x => x < m).sort().pop(); return k ? num(g[k]) : 0; };
+HOOK.act.hmGoal = () => {
+  const m = today().slice(0, 7), was = goalOf(m), mon = bonMo(m).dmo;
+  const o = modal(`<div class="modal-h"><h2>Objectif ${esc(mon)}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
+    <form id="gForm" class="frow" autocomplete="off"><label class="f full">CA net à atteindre, en €<input type="number" inputmode="numeric" id="gVal" name="v" min="0" step="500" value="${was || ''}" placeholder="Ex : 50000"></label></form>
+    <p class="hint">Il reste le même chaque mois tant que tu ne le changes pas. Laisse vide pour ne plus l'afficher.</p>
+    <div class="modal-f"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit" form="gForm">Enregistrer</button></div>`, 'sm');
+  $('#gForm', o).onsubmit = async e => { e.preventDefault(); const v = Math.round(num($('#gVal', o).value)), g = { ...(S.goals?.m || {}), [m]: v }; if (await guard(() => db.doc('config/goals').set({ m: g, at: Date.now(), by: S.me || '' }), v ? 'Objectif enregistré' : 'Objectif retiré')) closeModal(); };
+};
+
+/* ---------- état d'un chatteur pendant son shift ---------- */
+function liveState(s, ns) {
+  const cid = s.chatterId, a = attOf(ns.d, ns.k, cid) || {}, t = Date.now(), late = t - ns.start;
+  const afk = !a.out && afkIn(ns.d, today()).find(r => r.cid === cid && r.live);
+  if (isOff(cid, ns.d)) return { o: 9, c: 'muted', t: 'En day off' };
+  if (a.status === 'absent') return { o: 1, c: 'bad', t: 'Absent', s: a.auto ? 'aucun clock in sur Discord' : '', rep: true };
+  if (a.out) return { o: 8, c: 'muted', t: `Parti à ${hmH(a.out)}` };
+  if (!a.status && !a.in) return late > 3e5 ? { o: 0, c: 'bad', t: 'Pas encore là', s: `le shift a commencé il y a ${hmDur(late)}`, ask: true, rep: true } : { o: 4, c: 'muted', t: 'Attendu', s: `début à ${SL_H[ns.k]}h` };
+  if (a.status === 'coupure' && a.cutAt && !a.cutEnd) return { o: 1, c: 'info', t: 'En coupure', s: `depuis ${hmDur(t - a.cutAt)}`, rep: true };
+  if (afk) return { o: 1, h: 1, c: 'warn', t: afk.k === 'msg' ? 'Aucun message' : afk.why === 'vocal' ? 'Pas dans le vocal' : 'Écran pas partagé', s: `depuis ${hmDur(t - num(afk.from))}` };
+  if (a.bkAt && !a.bkEnd) return { o: 2, h: 1, c: 'warn', t: 'Sur batterie', s: a.bkUntil ? `tient jusqu'à ~${hmH(a.bkUntil)}` : `depuis ${hmDur(t - a.bkAt)}` };
+  if (a.status === 'retard') return { o: 5, h: 1, c: 'warn', t: a.in ? `Arrivé à ${hmH(a.in)}` : 'En retard', s: num(a.min) ? `${num(a.min)} min de retard` : '' };
+  return { o: 6, h: 1, c: 'good', t: a.in ? `Là depuis ${hmH(a.in)}` : 'Présent' };
+}
+// ce qu'un chatteur fait d'habitude en un jour sur ce shift (moyenne de ses 20 derniers jours avec des ventes)
+function usualBy(k) {
+  const td = today(), by = {};
+  entries(addDays(td, -35), addDays(td, -1)).forEach(e => { if (e.slot !== k) return; const o = by[e.chatterId] ||= {}; o[e.date] = (o[e.date] || 0) + calc(e).netU; });
+  return Object.fromEntries(Object.entries(by).map(([c, o]) => { const l = Object.entries(o).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 20).map(x => x[1]); return [c, l.length >= 3 ? l.reduce((a, b) => a + b, 0) / l.length : 0]; }));
+}
+
+/* ---------- à régler : seulement ce qui demande un geste, avec le bouton pour le faire ---------- */
+function hmTodos() {
+  const out = [], td = today(), dm = demDate(), add = (o, c, t, s, b, act, data = {}) => out.push({ o, c, t, s, b, act, data });
+  // demain : un compte sans personne, ou des box laissées libres par un day off
+  if (canSee('plan') && S.tpl) {
+    const base = planOf(TPL).filter(s => S.chatters[s.chatterId]?.active !== false), day = dayPlan(dm).filter(s => !isOff(s.chatterId, dm));
+    const has = new Set(day.flatMap(s => (s.accts || []).map(k => s.slot + '|' + k))), holes = {};
+    base.forEach(s => (s.accts || []).forEach(k => { if (!has.has(s.slot + '|' + k)) { const m = splitAcct(k).modelId, h = holes[s.slot + '|' + m] ||= { slot: s.slot, m, accts: new Set(), who: new Set() }; h.accts.add(k); h.who.add(s.chatterId); } }));
+    const why = ids => [...ids].map(id => `${cName(id)}${isOff(id, dm) ? ' est en day off' : ' est sorti du planning'}`).join(', ');
+    Object.values(holes).forEach(h => add(1, 'bad', `Demain ${slAdv(h.slot)}, personne sur ${mName(h.m)} ${andList([...h.accts].map(k => pName(splitAcct(k).platformId)))}`, why(h.who), 'Trouver quelqu\'un', 'hmFind', { d: dm, slot: h.slot, c: [...h.who][0], k: [...h.accts].join(',') }));
+    base.forEach(s => Object.entries(s.boxes || {}).forEach(([m, v]) => {
+      if (holes[s.slot + '|' + m] || day.some(x => x.chatterId === s.chatterId && x.slot === s.slot)) return;
+      const used = day.filter(x => x.slot === s.slot).flatMap(x => boxList(x.boxes?.[m])); if (used.includes('all')) return;
+      const free = boxList(v).filter(b => !used.includes(b)); if (!free.length) return;
+      add(2, 'warn', `Demain ${slAdv(s.slot)}, ${boxesL(free)} de ${mName(m)} sans personne`, why([s.chatterId]), 'Trouver quelqu\'un', 'hmFind', { d: dm, slot: s.slot, c: s.chatterId, k: (s.accts || []).filter(k => splitAcct(k).modelId === m).join(',') });
+    }));
+  }
+  if (canSee('suivi')) activeChatters().forEach(c => { const r = svRev(c.id); if (r && r <= addDays(td, 3)) add(r <= td ? 1 : 3, 'warn', `${c.name} : dernière chance à revoir`, cap(svLeft(r)), 'Voir', 'svOpen', { id: c.id }); });
+  if (canSee('pay')) {
+    const k = halfStep(halfKey(td), -1), keep = BASE; BASE = 'USD';
+    try { const sel = S.pay.models; S.pay.models = []; const { rows } = payData(k); S.pay.models = sel; const left = rows.filter(r => !r.paid && !r.abandon && r.total > 0); if (left.length) add(td >= halfPayday(k) ? 0 : 3, td > halfPayday(k) ? 'bad' : 'warn', `${left.length} paie${plS(left.length)} à verser`, `${fmtC(left.reduce((a, r) => a + r.total, 0), 'USD', 0)} pour la quinzaine du ${dShort(halfRange(k)[0])} au ${dShort(halfRange(k)[1])}`, 'Payer', 'hmGo', { t: 'pay', k }); } finally { BASE = keep; }
+  }
+  if (canSee('sales')) {
+    const u = wyUnknown(), p = raPending();
+    if (u.length) add(2, 'warn', `${u.length} nom${plS(u.length)} Wysper à relier`, `${u.slice(0, 3).map(x => x.raw).join(', ')}${u.length > 3 ? '…' : ''} : leurs ventes ne comptent pas encore`, 'Relier', 'hmGo', { t: 'sales' });
+    if (p.length) add(4, 'info', `${p.length} réattribution${plS(p.length)} en attente`, 'Pas encore retrouvée' + plS(p.length) + ' dans les ventes', 'Voir', 'hmGo', { t: 'sales' });
+  }
+  if (canSee('team')) {
+    const n = S.discord ? dcTodo().todo : [];
+    if (n.length) add(5, 'info', `${n.length} compte${plS(n.length)} Discord pas relié${plS(n.length)}`, n.slice(0, 3).map(x => dcMember(x)?.name || 'Compte').join(', ') + (n.length > 3 ? '…' : ''), 'Relier', 'hmGo', { t: 'team' });
+    if (S.canWallets !== false && S.loaded.wallets) { const w = activeChatters().filter(c => !walOf(c.id)); if (w.length) add(6, 'info', `${w.length} chatteur${plS(w.length)} sans wallet`, w.slice(0, 3).map(c => c.name).join(', ') + (w.length > 3 ? '…' : ''), 'Compléter', w.length === 1 ? 'editchatter' : 'hmGo', w.length === 1 ? { id: w[0].id } : { t: 'team' }); }
+  }
+  return out.sort((a, b) => a.o - b.o);
+}
+HOOK.act.hmGo = el => { const { t, pm, k } = el.dataset; if (k && t === 'pay') S.pay.key = k; if (t === 'plan' && pm === 'dem') { S.pl.dem = true; return mobGo('plan', ''); } mobGo(t, pm || ''); };
+
+/* ---------- page Accueil ---------- */
+function viewHome() {
+  hmLoad(); $('#tools').innerHTML = '';
+  const td = today(), ns = shiftNow(), nx = shiftNext(ns), t = Date.now(), money = canSee('dash');
+  $('#sub').textContent = `${cap(dLong(td))} · shift ${slLow(ns.k)} jusqu'à ${hmH(ns.end)}, encore ${hmDur(ns.end - t)}`;
+  const list = entries(td, td), T = agg(list), bySlot = {}; list.forEach(e => { bySlot[e.slot] = (bySlot[e.slot] || 0) + calc(e).netU; });
+  let h = '';
+  if (money) {
+    const was = [7, 14, 21, 28].map(n => agg(entries(addDays(td, -n), addDays(td, -n))).net).filter(v => v > 0), us = was.length ? was.reduce((a, b) => a + b, 0) / was.length : 0, wd = fd(td, { weekday: 'long' });
+    const pc = hmPace();
+    // objectif : ce qui est fait, et le rythme qu'il faut tenir
+    const m = td.slice(0, 7), M = agg(entries(m + '-01', td)).net, goal = goalOf(m), me = monthEnd(td), left = daysIn(td, me).length, need = goal > M ? (goal - M) / left : 0, dn = daysIn(m + '-01', td).length - 1, avg = dn ? (M - T.net) / dn : 0, proj = M - T.net + avg * left;
+    const gh = goal ? `<button type="button" class="hm-goal" data-act="hmGoal" title="Changer l'objectif"><span class="hm-gl">Objectif ${esc(bonMo(m).dmo)}<b class="tn">${Math.round(M / goal * 100)} %</b></span><span class="hm-gb"><i style="width:${Math.min(100, M / goal * 100).toFixed(1)}%"></i><u style="left:${Math.min(99.5, (daysIn(m + '-01', td).length / daysIn(m + '-01', me).length) * 100).toFixed(1)}%" title="Où en est le mois"></u></span><span class="hm-gs">${M >= goal ? `Atteint, ${fmt0(M - goal)} au-dessus` : `<b class="tn">${fmt0(M)}</b> sur ${fmt0(goal)}, il faut ${fmt0(need)} par jour`}<small>${avg ? `Au rythme actuel : ${fmt0(proj)} fin de mois` : ''}</small></span></button>`
+      : `<button type="button" class="hm-goal none" data-act="hmGoal"><b>Fixe un objectif pour le mois</b><small>Tu verras ici où tu en es et combien il faut faire par jour.</small></button>`;
+    h += `<section class="card hm-day"><div class="hm-dh"><div class="hm-ca"><span class="hm-l">CA net aujourd'hui</span><b class="hm-big tn">${fmt0(T.net)}</b><span class="hm-s">${pc !== null ? `<b class="${pc > 2 ? 'up' : pc < -2 ? 'dn' : ''}">${Math.abs(pc) <= 2 ? 'Comme' : `${pc > 0 ? '+' : '−'}${Math.abs(pc)} %`}</b>${Math.abs(pc) <= 2 ? '' : ' par rapport à'} un ${esc(wd)} habituel à cette heure-ci` : us ? `Un ${esc(wd)} habituel fait ${fmt0(us)}` : `${fmt0(T.gross)} brut`}</span>${new Date().getHours() < 2 ? `<span class="hm-s">Hier : ${fmt0(agg(entries(addDays(td, -1), addDays(td, -1))).net)}</span>` : pc !== null && us ? `<span class="hm-s">${cap(esc(wd))} habituel sur la journée : ${fmt0(us)}</span>` : ''}</div>${gh}</div>${hmChart(ns, bySlot)}</section>`;
+  }
+  // shift en cours : les soucis d'abord
+  const plan = dayPlan(ns.d).filter(s => s.slot === ns.k), us = usualBy(ns.k), msgs = hmMsgs(), sale = {};
+  entries(ns.d, td).forEach(e => { if (e.slot === ns.k) sale[e.chatterId] = (sale[e.chatterId] || 0) + calc(e).netU; });
+  const ppl = [...new Set(plan.map(s => s.chatterId))].map(cid => { const l = plan.filter(s => s.chatterId === cid), s = { ...l[0], accts: [...new Set(l.flatMap(x => x.accts || []))], boxes: Object.assign({}, ...l.map(x => x.boxes || {})) }; return { s, cid, st: liveState(s, ns) }; }).sort((a, b) => a.st.o - b.st.o || (sale[b.cid] || 0) - (sale[a.cid] || 0));
+  const pb = ppl.filter(p => p.st.o < 3).length, there = ppl.filter(p => p.st.h).length;
+  const pc = Math.min(100, (t - ns.start) / (ns.end - ns.start) * 100);
+  h += `<div class="hm-2"><section class="card hm-live"><header class="hm-lh"><div><h2>Shift ${esc(slLow(ns.k))}</h2><p>${there} présent${plS(there)} sur ${ppl.length}${pb ? `, <b class="bad">${pb} à voir</b>` : ppl.length ? ', tout va bien' : ''}</p></div>${canSee('att') ? `<button type="button" class="btn sm" data-act="hmGo" data-t="plan" data-pm="att">Pointage</button>` : ''}</header>
+    <div class="hm-tl" style="--c:${slotVar(ns.k)}" role="img" aria-label="Shift commencé il y a ${hmDur(t - ns.start)}, fini dans ${hmDur(ns.end - t)}"><span>${hmH(ns.start)}</span><i><u style="width:${pc.toFixed(1)}%"></u></i><span>${hmH(ns.end)}</span></div>
+    <div class="hm-ppl">${ppl.map(p => hmRow(p, ns, sale[p.cid] || 0, us[p.cid] || 0, msgs[p.cid], money)).join('') || `<p class="hm-no">Personne n'est au planning pour ce shift.</p>`}</div></section><div class="hm-r">`;
+  const todo = hmTodos(), open = S.home?.all, shown = open ? todo : todo.slice(0, 5);
+  h += `<section class="card hm-todo"><header class="hm-lh"><h2>À régler</h2>${todo.length ? `<span class="hm-n">${todo.length}</span>` : ''}</header>${todo.length ? `<ul>${shown.map(x => `<li style="--c:var(--${x.c})"><i></i><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button type="button" class="btn sm" data-act="${x.act}" ${Object.entries(x.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(x.b)}</button></li>`).join('')}</ul>${todo.length > 5 ? `<button type="button" class="hm-more" data-act="hmAll">${open ? 'Réduire' : `Voir les ${todo.length - 5} autres`}</button>` : ''}` : `<p class="hm-ok">${IC.check}Rien à régler, tu es à jour.</p>`}</section>`;
+  // la suite : prochain shift, puis les day off à venir
+  const np = [...new Set(dayPlan(nx.d).filter(s => s.slot === nx.k).map(s => s.chatterId))].filter(c => !isOff(c, nx.d)), of = Object.values(S.offs).filter(o => o.date > td && o.date <= addDays(td, 7) && S.chatters[o.chatterId]).sort((a, b) => a.date.localeCompare(b.date));
+  h += `<section class="card hm-next"><header class="hm-lh"><div><h2>Ensuite, shift ${esc(slLow(nx.k))}</h2><p>dans ${hmDur(nx.start - t)}</p></div></header><div class="hm-av">${np.map(c => `<button type="button" class="hm-ap" data-cf="${c}"><span class="av sm" style="background:${chatterColor(c)}">${esc(initials(cName(c)))}</span>${esc(cName(c))}</button>`).join('') || '<p class="hm-no">Personne au planning.</p>'}</div>
+    <div class="hm-off"><span class="hm-l">Day off cette semaine</span>${of.length ? of.map(o => `<button type="button" data-cf="${o.chatterId}"><b>${esc(fd(o.date, { weekday: 'short', day: 'numeric' }))}</b>${esc(cName(o.chatterId))}<small>${esc(offScope(o.chatterId, o.date, o).slots.map(slotL).join(' + '))}</small></button>`).join('') : '<p class="hm-no">Aucun.</p>'}</div></section></div></div>`;
+  $('#view').innerHTML = `<div class="hm">${h}</div>`; hmBind();
+}
+HOOK.act.hmAll = () => { S.home = { all: !S.home?.all }; render(); };
+function hmRow({ s, cid, st }, ns, v, us, ms, money) {
+  const mids = [...new Set((s.accts || []).map(k => splitAcct(k).modelId))], w = S.canWrite && canSee('att');
+  const where = mids.map(m => `<span class="hm-m"><i style="background:${modelColor(m)}"></i>${esc(mName(m))}${boxList(s.boxes?.[m]).length ? ' <em>' + esc(boxesL(boxList(s.boxes[m]))) + '</em>' : ''}</span>`).join('');
+  const act = w && (st.ask || st.rep) ? `<div class="hm-act">${st.ask ? `<button type="button" class="btn sm" data-act="hmMark" data-st="present" data-c="${cid}">Il est là</button><button type="button" class="btn sm" data-act="hmMark" data-st="absent" data-c="${cid}">Absent</button>` : ''}<button type="button" class="btn sm" data-act="hmFind" data-d="${ns.d}" data-slot="${ns.k}" data-c="${cid}" data-k="${(s.accts || []).join(',')}">Remplacer</button></div>` : '';
+  const max = Math.max(us, v, 1);
+  return `<div class="hm-p ${st.o < 3 ? 'al' : ''} ${st.o > 7 ? 'out' : ''}" style="--c:var(--${st.c})"><button type="button" class="hm-pw" data-cf="${cid}"><span class="hm-pa"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><i></i></span><span class="hm-pn"><b>${esc(cName(cid))}</b><small>${where}</small></span></button>
+    <span class="hm-st"><b>${esc(st.t)}</b>${st.s ? `<small>${esc(st.s)}</small>` : ms != null ? `<small>${wyN(ms)} message${plS(ms)} depuis ${new Date().getHours()}h</small>` : ''}</span>
+    ${money ? `<span class="hm-pv" title="${us ? `Son habitude sur ce shift : ${fmt0(us)} net` : ''}"><b class="tn">${fmt0(v)}</b>${us ? `<span class="hm-pb"><i style="width:${(v / max * 100).toFixed(0)}%"></i></span><small>sur ${fmt0(us)}</small>` : ''}</span>` : ''}${act}</div>`;
+}
+// la journée en 24 barres : ventes Telegram de chaque heure, trait = d'habitude, créneaux dessous avec leur CA
+function hmChart(ns, bySlot) {
+  const now = hmHours(HM.now), us = hmUsual();
+  const H = new Date().getHours(), foot = `<div class="hm-cf"><span></span>${SL_ORD.map(k => { const w = ns.d === today() && ns.k === k; return `<span class="${w ? 'on' : ''}" style="--c:${slotVar(k)}"><b>${slotL(k)}</b><em class="tn">${bySlot[k] ? fmt0(bySlot[k]) : (H < 2 ? k !== 'soir' : SL_ORD.indexOf(k) > SL_ORD.indexOf(wySlotOfH(H))) ? '–' : fmt0(0)}</em></span>`; }).join('')}</div>`;
+  if (!now && !us) return `<div class="hm-ch flat">${foot}</div>`;
+  const v = now || Array(24).fill(0), max = Math.max(1, ...v, ...(us || [])), pct1 = x => (x / max * 100).toFixed(1);
+  HM.tip = i => `${i}h – ${i + 1}h|${i > H ? '' : fmt0(v[i])}|${us ? fmt0(us[i]) : ''}`;
+  return `<div class="hm-ch"><div class="hm-bars" role="img" aria-label="Ventes Telegram par heure aujourd'hui, comparées aux 4 mêmes jours d'avant">${v.map((x, i) => `<span data-h="${i}" class="${i === H ? 'now' : i > H ? 'fut' : ''}" style="--c:${slotVar(wySlotOfH(i))}">${i <= H ? `<i style="height:${pct1(x)}%"></i>` : ''}${us ? `<u style="bottom:${pct1(us[i])}%"></u>` : ''}</span>`).join('')}<div class="hm-tip" hidden></div></div>${foot}<p class="hm-lg"><span><i></i>Ventes Telegram de l'heure, brut</span>${us ? `<span><u></u>Moyenne des ${HM.was.length} derniers ${esc(fd(today(), { weekday: 'long' }))}s</span>` : ''}</p></div>`;
+}
+function hmBind() {
+  const b = $('.hm-bars'); if (!b) return; const tip = $('.hm-tip', b);
+  const show = e => { const c = e.target.closest('[data-h]'); $$('.hv', b).forEach(x => x.classList.remove('hv')); if (!c) { tip.hidden = true; return; } c.classList.add('hv'); const [a, v, u] = HM.tip(+c.dataset.h).split('|'); tip.innerHTML = `<b>${a}</b>${v ? `<span>${v}</span>` : ''}${u ? `<small>d'habitude ${u}</small>` : ''}`; tip.hidden = false; const x = c.offsetLeft + c.offsetWidth / 2, w = tip.offsetWidth / 2; tip.style.left = Math.max(w, Math.min(b.clientWidth - w, x)) + 'px'; };
+  b.addEventListener('pointermove', show); b.addEventListener('pointerdown', show); b.addEventListener('pointerleave', () => { tip.hidden = true; $$('.hv', b).forEach(x => x.classList.remove('hv')); });
+}
+// pointer depuis l'accueil
+HOOK.act.hmMark = async el => {
+  const ns = shiftNow(), cid = el.dataset.c, st = el.dataset.st, key = `${ns.k}_${cid}`, was = S.att[ns.d]?.marks?.[key] || null;
+  const next = { ...(was || {}), chatterId: cid, slot: ns.k, status: st, min: was?.min ?? '', note: was?.note || '', at: Date.now(), src: 'app' };
+  if (await guard(() => writeMap('att', ns.d, 'marks', { [key]: next }))) toast(`${cName(cid)} : ${STATUS[st][0].toLowerCase()}`, false, () => guard(() => writeMap('att', ns.d, 'marks', { [key]: was }), 'Pointage remis comme avant'));
+};
+// l'accueil affiche des durées : il se remet à jour tout seul
+setInterval(() => { if (S.tab === 'home' && !document.hidden && !$('#layer').firstChild) schedule(); }, 3e4);
+
+/* ---------- trouver un remplaçant ---------- */
+HOOK.act.hmFind = el => {
+  const { d, slot, c } = el.dataset, accts = (el.dataset.k || '').split(',').filter(Boolean), mids = new Set(accts.map(k => splitAcct(k).modelId));
+  const plan = dayPlan(d), row = planOf(d).find(s => s.chatterId === c && s.slot === slot), i = SL_ORD.indexOf(slot);
+  const near = { p: i ? [d, SL_ORD[i - 1]] : [addDays(d, -1), 'soir'], n: i < 3 ? [d, SL_ORD[i + 1]] : [addDays(d, 1), 'nuit'] };
+  const on = (cid, [dd, k]) => dayPlan(dd).some(s => s.chatterId === cid && s.slot === k), B = svStats(today().slice(0, 7)).by;
+  const cand = activeChatters().filter(x => x.id !== c && !isOff(x.id, d) && !plan.some(s => s.chatterId === x.id && s.slot === slot)).map(x => {
+    const mine = new Set((x.shift?.accts || []).map(k => splitAcct(k).modelId)), knows = [...mids].some(m => mine.has(m)), pr = on(x.id, near.p), nn = on(x.id, near.n), dbl = plan.filter(s => s.chatterId === x.id).length, per = B[x.id]?.per || 0;
+    return { x, knows, pr, nn, dbl, per, sc: (knows ? 1e4 : 0) + (pr && nn ? -2e4 : 0) + (dbl > 1 ? -3e4 : 0) + (dbl ? 0 : 2e3) + per };
+  }).sort((a, b) => b.sc - a.sc);
+  const o = modal(`<div class="modal-h"><div><h2>${c ? `Remplacer ${esc(cName(c))}` : 'Trouver quelqu\'un'}</h2><p class="hint">${esc(cap(d === today() ? "aujourd'hui" : dLong(d)))}, ${esc(slotL(slot).toLowerCase())} ${esc(SLOTS.find(s => s.k === slot).h)}, ${esc(accts.map(acctText).join(' et '))}</p></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
+    <div class="fd-l">${cand.map(k => `<button type="button" class="fd-r" data-pick="${k.x.id}"><span class="av" style="background:${chatterColor(k.x.id)}">${esc(initials(k.x.name))}</span><span class="fd-n"><b>${esc(k.x.name)}</b><small>${[k.knows ? `connaît ${esc([...mids].map(mName).join(', '))}` : `sur ${esc([...new Set((k.x.shift?.accts || []).map(a => mName(splitAcct(a).modelId)))].join(', ') || 'aucun modèle')}`, k.pr && k.nn ? 'travaille juste avant et juste après' : k.pr ? 'enchaîne après son shift' : k.nn ? 'enchaîne avec le suivant' : k.dbl ? 'travaille déjà ce jour-là' : 'libre ce jour-là'].join(' · ')}</small></span><span class="fd-v">${k.per ? `<b class="tn">${fmt0(k.per, 'EUR')}</b><small>par shift</small>` : ''}</span></button>`).join('') || '<p class="hm-no">Tout le monde est déjà pris ou en day off.</p>'}</div>
+    <p class="hint">Seul ce jour change, le planning de base ne bouge pas.${d === shiftNow().d && slot === shiftNow().k ? ' Le bot l\'annonce sur Discord, dans le salon des box.' : ''}</p>`, 'sm fd-modal');
+  o.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return; const id = b.dataset.pick, nid = uid(), bx = {};
+    const src = row || dayPlan(d).find(s => s.chatterId === c && s.slot === slot) || planOf(TPL).find(s => s.chatterId === c && s.slot === slot);
+    mids.forEach(m => { const v = boxList(src?.boxes?.[m]); if (v.length) bx[m] = v; });
+    const patch = { [nid]: tplFull({ slot, chatterId: id, accts, ...(Object.keys(bx).length ? { boxes: bx } : {}) }) }, back = { [nid]: null };
+    if (row) { patch[row.sid] = null; back[row.sid] = tplFull({ slot: row.slot, chatterId: row.chatterId, accts: row.accts, boxes: row.boxes }); }
+    if (await guard(() => planPut(d, patch))) { closeModal(); toast(`${cName(id)} prend le shift ${slLow(slot)}${row ? ` de ${cName(c)}` : ''}`, false, () => guard(() => planPut(d, back), 'Planning remis comme avant')); }
+  });
+};
+// écriture sur un jour : demain est marqué « organisé » pour ces chatteurs, comme dans Planning › Demain
+function planPut(d, patch) { if (!planOf(d).length && d >= today()) patch = { ...tplDay(d), ...patch }; const was = S.pl.dem; S.pl.dem = d === demDate(); try { return writeMap('plan', d, 'shifts', patch); } finally { S.pl.dem = was; } }
+
+/* ---------- fiche chatteur : tout au même endroit, ouverte d'un clic sur un nom ---------- */
+function goOff(cid, d) {
+  S.pl.ref = d || today(); closeModal(true); mobGo('plan', 'off');
+  const c = $('#offC'), f = $('#offD'); if (!c) return; c.value = cid; if (d) f.value = d; offWarn(); $('#offForm').scrollIntoView({ block: 'center' }); (d ? $('#offForm button[type="submit"]') : f).focus({ preventScroll: true });
+}
+function cfOpen(cid) {
+  if (!S.chatters[cid]) return; closeBoxPop();
+  const o = modal('', 'cf-modal'), box = $('.modal', o), V = { m: today().slice(0, 7), txt: '' }; o.classList.add('cf-ov');
+  const draw = () => {
+    const c = S.chatters[cid], td = today(), nm = esc(cName(cid)), st = svStats(V.m), x = st.by[cid] || {}, a = x.att || {}, e = svEff(cid, st.by), ns = shiftNow(), money = canSee('dash') || canSee('sales');
+    const here = dayPlan(ns.d).find(s => s.chatterId === cid && s.slot === ns.k), live = here ? liveState(here, ns) : null, wal = S.canWallets === false ? '' : walOf(cid);
+    // 30 derniers jours, CA net
+    const ds = daysIn(addDays(td, -29), td), by = {}; entries(ds[0], td).forEach(q => { if (q.chatterId === cid) by[q.date] = (by[q.date] || 0) + calc(q).netU; });
+    const vals = ds.map(d => by[d] || 0), max = Math.max(1, ...vals), on = vals.filter(Boolean), avg = on.length ? on.reduce((p, q) => p + q, 0) / on.length : 0;
+    let pay = null; if (canSee('pay')) { const keep = BASE, sel = S.pay.models; BASE = 'USD'; S.pay.models = []; try { pay = payData(halfKey(td)).rows.find(r => r.id === cid); } finally { BASE = keep; S.pay.models = sel; } }
+    const kc = (l, v, s = '') => `<div><span>${l}</span><b class="tn">${v}</b><small>${s || '&nbsp;'}</small></div>`;
+    const att = [a.ret && `${a.ret} retard${plS(a.ret)}`, a.ab && `${a.ab} absence${plS(a.ab)}`].filter(Boolean).join(', ');
+    // calendrier du mois
+    const ms = V.m + '-01', cells = daysIn(ms, monthEnd(ms)).map(d => { const l = Object.values(S.att[d]?.marks || {}).filter(q => q?.chatterId === cid && q.status), s = l.find(q => q.status === 'absent') || l.find(q => q.status === 'retard') || l.find(q => q.status === 'coupure') || l[0], off = isOff(cid, d), k = off ? 'off' : s ? s.status : ''; const lab = off ? 'Day off' : s ? STATUS[s.status][0] + (num(s.min) ? ` ${num(s.min)} min` : '') : d > td ? '' : 'Pas de pointage'; return `<span class="${k} ${d === td ? 'td' : ''} ${d > td ? 'fu' : ''}" title="${esc(dShort(d) + (lab ? ' · ' + lab : ''))}">${parse(d).getDate()}</span>`; }).join('');
+    const pens = penMonth(V.m).filter(p => p.cid === cid).sort((p, q) => num(q.at) - num(p.at)), prs = [...primeOf(V.m + '-B')].filter(p => p.cid === cid), last = svNotes(cid).filter(z => !z.kind).slice(0, 3);
+    const li = (ic, l, d, v, k) => `<li><span class="cf-e" aria-hidden="true">${ic}</span><span class="cf-ln">${l}<small>${d}</small></span><b class="tn ${k}">${v}</b></li>`;
+    box.innerHTML = `<header class="cf-h"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><div class="cf-t"><h2>${nm}</h2><p>${esc(svHab(cid))}</p></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></header>
+      <div class="cf-b">
+      <div class="cf-tags">${live ? `<span class="cf-lv" style="--c:var(--${live.c})"><i></i>${esc(live.t)}${live.s ? ', ' + esc(live.s) : ''}</span>` : ''}${canSee('suivi') && e.k ? svPill(e.k) : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</div>
+      <div class="cf-acts">${canSee('off') && S.canWrite ? `<button type="button" data-cx="off">${ICONS.off}<span>Day off</span></button>` : ''}${canSee('team') ? `<button type="button" data-cx="edit">${ICONS.edit}<span>Modifier</span></button>` : ''}${wal ? `<button type="button" data-act="copywal" data-id="${cid}" data-cx="wal">${ICONS.copy}<span>Wallet</span></button>` : ''}${canSee('suivi') ? `<button type="button" data-cx="suivi">${ICONS.suivi}<span>Statut</span></button>` : ''}</div>
+      ${money ? `<section><h3>30 derniers jours<small>CA net par jour, moyenne ${fmt0(avg, 'EUR')}</small></h3><div class="cf-ch" role="img" aria-label="CA net de ${nm} sur 30 jours">${vals.map((v, i) => `<span title="${esc(dShort(ds[i]))} · ${v ? esc(fmt0(v, 'EUR')) : isOff(cid, ds[i]) ? 'day off' : 'aucune vente'}" class="${ds[i] === td ? 'td' : ''}"><i style="height:${(v / max * 100).toFixed(1)}%"></i></span>`).join('')}${avg ? `<u style="bottom:${(avg / max * 100).toFixed(1)}%"></u>` : ''}</div><div class="cf-cx"><span>${esc(dShort(ds[0]))}</span><span class="cf-rd"></span><span>aujourd'hui</span></div></section>` : ''}
+      <section><div class="cf-mh"><h3>${esc(cap(mLabel(ms)))}</h3><span><button type="button" class="navstep" data-cx="prev" aria-label="Mois précédent">‹</button><button type="button" class="navstep" data-cx="next" aria-label="Mois suivant" ${V.m >= td.slice(0, 7) ? 'disabled' : ''}>›</button></span></div>
+        <div class="cf-kg">${money ? kc('CA net', x.net ? fmt0(x.net, 'EUR') : '–', x.net && x.prev ? dlt(x.net, x.prev) : '') + kc('Par shift', x.per != null ? fmt0(x.per, 'EUR') : '–', x.rank ? `${svOrd(x.rank)} sur ${st.n}` : '') : ''}${kc('Présence', a.n ? Math.round(a.rate) + ' %' : '–', att || (a.n ? `${a.n} shifts` : ''))}${pay && V.m === td.slice(0, 7) ? kc('Paie en cours', fmtC(pay.total, 'USD', 0), esc('depuis le ' + dShort(halfRange(halfKey(td))[0]))) : ''}${x.wy ? kc('PPV payés', x.wy.rate != null ? pct(x.wy.rate) : '–', 'Telegram') + kc('Réponse', x.wy.rt != null ? wyDur(x.wy.rt) : '–', 'temps médian') : ''}</div>
+        <div class="cf-cal" style="--o:${plWd(ms)}">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(q => `<em>${q}</em>`).join('')}${cells}</div>
+        <p class="cf-lg"><span class="present">Présent</span><span class="retard">Retard</span><span class="coupure">Coupure</span><span class="absent">Absent</span><span class="off">Day off</span></p></section>
+      ${pens.length || prs.length ? `<section><h3>Primes et pénalités</h3><ul class="cf-l">${prs.map(p => li('🎁', esc(p.reason || 'Prime'), esc(p.live ? 'en cours, versée en fin de mois' : dShort(p.date)), '+' + esc(pAmt(p)), 'good')).join('')}${pens.slice(0, V.all ? 99 : 5).map(p => li(p.e || '⚠️', esc(p.label || p.fault || 'Pénalité'), esc(dShort(p.date)), num(p.amount) ? '−' + esc(pAmt(p)) : 'avert.', num(p.amount) ? 'bad' : 'muted')).join('')}</ul>${pens.length > 5 && !V.all ? `<button type="button" class="hm-more" data-cx="all">Voir les ${pens.length - 5} autres</button>` : ''}</section>` : ''}
+      ${canSee('suivi') ? `<section><h3>Remarques</h3><form class="cf-nf"><textarea id="cfTxt" rows="2" placeholder="Ajouter une remarque" aria-label="Nouvelle remarque">${esc(V.txt)}</textarea><button class="btn sm primary" type="submit" ${S.canWrite ? '' : 'disabled'}>Ajouter</button></form>${last.map(z => `<blockquote>${esc(z.text)}<small>${esc(svWhen(z.at))}${z.by ? ' · ' + svBy(z.by) : ''}</small></blockquote>`).join('')}</section>` : ''}</div>`;
+  };
+  draw();
+  box.addEventListener('input', e => { if (e.target.id === 'cfTxt') V.txt = e.target.value; });
+  box.addEventListener('submit', async e => { e.preventDefault(); const text = V.txt.trim(); if (!text) return; V.txt = ''; if (await svWrite(cid, { notes: { [uid()]: { at: Date.now(), by: S.me || '', text } } })) { toast('Remarque ajoutée'); } else V.txt = text; if (box.isConnected) draw(); });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-cx]'); if (!b) return; const k = b.dataset.cx;
+    if (k === 'wal') return HOOK.act.copywal(b, e);
+    if (k === 'off') return goOff(cid);
+    if (k === 'edit') { closeModal(true); return chatterModal(cid); }
+    if (k === 'suivi') { closeModal(true); return svOpen(cid); }
+    if (k === 'all') V.all = true; else { V.m = addMonths(V.m + '-01', k === 'prev' ? -1 : 1).slice(0, 7); V.all = false; ensureRange(V.m + '-01'); }
+    const y = $('.cf-b', box).scrollTop; draw(); $('.cf-b', box).scrollTop = y;
+  });
+  const rd = e => { const s = e.target.closest('.cf-ch > span'), r = $('.cf-rd', box); if (r) r.textContent = s ? s.title : ''; };
+  box.addEventListener('pointermove', rd); box.addEventListener('pointerdown', rd);
+  box.tabIndex = -1; setTimeout(() => box.focus({ preventScroll: true }));
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-cf]'); if (!b) return; e.stopPropagation(); e.preventDefault(); cfOpen(b.dataset.cf); }, true);
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.who[data-cf]')) { e.preventDefault(); e.stopPropagation(); cfOpen(e.target.dataset.cf); } }, true);
+
+/* ---------- recherche rapide : ⌘K / Ctrl+K, ou la loupe ---------- */
+// « lina demain off » : comprend un chatteur, un jour et ce qu'on veut faire
+function ckDay(w) {
+  const td = today(); if (/^(auj|aujourd'?hui)$/.test(w)) return td; if (w === 'demain') return addDays(td, 1); if (w === 'apres-demain') return addDays(td, 2);
+  const wd = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].findIndex(x => w.length >= 3 && x.startsWith(w)); if (wd >= 0) { const n = (wd - plWd(td) + 7) % 7 || 7; return addDays(td, n); }
+  const m = w.match(/^(\d{1,2})(?:\/(\d{1,2}))?$/); if (!m || +m[1] < 1 || +m[1] > 31) return '';
+  let y = +td.slice(0, 4), mo = m[2] ? +m[2] : +td.slice(5, 7); if (mo < 1 || mo > 12) return ''; const mk = () => `${y}-${String(mo).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
+  if (mk() < td) { if (m[2]) y++; else if (++mo > 12) { mo = 1; y++; } } const s = mk(); return iso(parse(s)) === s ? s : '';
+}
+function ckItems(q) {
+  const n = s => impNorm(s), Q = n(q), ws = String(q).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean), out = [], w = S.canWrite;
+  const pages = [['home', '', 'Accueil'], ['dash', '', 'Tableau de bord'], ['plan', '', 'Planning'], ['plan', 'att', 'Pointage'], ['plan', 'off', 'Day off'], ['sales', '', 'Ventes et import'], ['pay', '', 'Paies'], ['bonus', '', 'Primes et pénalités'], ['team', '', 'Équipe'], ['suivi', '', 'Suivi des chatteurs'], ['perso', '', 'Revenu perso']].filter(([k, pm]) => canSee(pm || k)).map(([k, pm, l]) => ({ g: 'Pages', ic: ICONS[pm || k], c: MOB_COL[pm || k], l, go: () => mobGo(k, pm) }));
+  const acts = [
+    canSee('off') && w && { ic: ICONS.off, c: MOB_COL.off, l: 'Poser un day off', s: 'ou tape « lina demain off »', go: () => mobGo('plan', 'off') },
+    canSee('plan') && w && { ic: ICONS.plan, c: MOB_COL.plan, l: 'Organiser demain', go: () => { S.pl.dem = true; mobGo('plan', ''); } },
+    canSee('sales') && w && { ic: ICONS.upload, c: MOB_COL.sales, l: 'Importer un export CRM', go: () => { if (S.tab !== 'sales') setTab('sales'); setTimeout(() => impOpen(), 40); } },
+    canSee('sales') && w && { ic: ICONS.sales, c: MOB_COL.sales, l: 'Saisir des ventes', go: () => mobGo('sales') },
+    canSee('team') && w && { ic: ICONS.team, c: MOB_COL.team, l: 'Nouveau chatteur', go: () => chatterModal(null) },
+    canSee('dash') && w && { ic: ICONS.dash, c: MOB_COL.dash, l: 'Changer l\'objectif du mois', go: () => HOOK.act.hmGoal() },
+    { ic: themeNow() === 'dark' ? MOBI.sun : MOBI.moon, c: 'var(--muted)', l: themeNow() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre', go: () => { const t = themeNow() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('kl_theme', t); } catch (x) {} render(); } },
+  ].filter(Boolean).map(x => ({ g: 'Actions', ...x }));
+  const cs = sortedBy(S.chatters), it = c => ({ g: 'Chatteurs', av: c.id, l: cName(c.id), s: svHab(c.id), go: () => cfOpen(c.id) });
+  if (!Q) { const on = new Set(dayPlan(shiftNow().d).filter(s => s.slot === shiftNow().k).map(s => s.chatterId)); return [...cs.filter(c => on.has(c.id)).map(c => ({ ...it(c), g: 'En shift' })), ...acts, ...pages]; }
+  // phrase : un mot = un chatteur, un mot = un jour, « off » ou « conge »
+  const day = ws.map(ckDay).find(Boolean), off = ws.some(x => /^(off|dayoff|conge|repos)$/.test(x)), rest = ws.filter(x => !ckDay(x) && !/^(off|dayoff|day|conge|repos|le|a|pour|poser|un)$/.test(x)), nm = rest.length ? cs.filter(c => c.active !== false && rest.every(r => n(c.name).includes(n(r)))) : [];
+  if ((off || day) && nm.length && canSee('off') && w) nm.slice(0, 3).forEach(c => { const d = day || addDays(today(), 1), al = isOff(c.id, d), cf = offConflicts(c.id, d); out.push({ g: 'Action', ic: ICONS.off, c: MOB_COL.off, l: `${al ? 'Déjà en day off' : 'Poser un day off'} : ${cName(c.id)}, ${fd(d, { weekday: 'long', day: 'numeric', month: 'long' })}`, s: al ? '' : cf.length ? `${cf.map(z => cName(z.chatterId)).join(', ')} est déjà off sur ce shift` : `${offsCount(c.id, d)}/${num(S.settings.dayOffQuota) || 3} ce mois-là`, go: () => goOff(c.id, d) }); });
+  const hit = s => { const z = n(s); return z.startsWith(Q) ? 2 : z.split(' ').some(p => p.startsWith(Q)) || z.includes(Q) ? 1 : 0; };
+  const ch = (nm.length ? nm : cs.filter(c => hit(c.name))).sort((a, b) => hit(b.name) - hit(a.name) || (a.active === false) - (b.active === false)).slice(0, 6).map(it);
+  const mo = sortedBy(S.models).filter(m => hit(m.name) && canSee('dash')).map(m => ({ g: 'Modèles', ic: ICONS.dash, c: modelColor(m.id), l: `${m.name} : ses chiffres`, s: 'Tableau de bord filtré', go: () => { S.dash.models = [m.id]; lsSet('kl_dmodels', [m.id]); mobGo('dash'); } }));
+  return [...out, ...ch, ...mo, ...acts.filter(x => hit(x.l)), ...pages.filter(x => hit(x.l))];
+}
+function ckOpen() {
+  const o = modal(`<label class="ck-in">${HI.search}<input type="text" id="ckQ" placeholder="Un chatteur, une page, « lina demain off »" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Rechercher" role="combobox" aria-expanded="true" aria-controls="ckL"><button type="button" data-close>Fermer</button></label><div class="ck-l" id="ckL" role="listbox"></div>`, 'ck-modal'); o.classList.add('ck-ov');
+  const q = $('#ckQ', o), l = $('#ckL', o); let its = [], i = 0;
+  const mark = () => { $$('.ck-i', l).forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); if (k === i) b.scrollIntoView({ block: 'nearest' }); }); };
+  const draw = () => { its = ckItems(q.value.trim()); i = 0; let g = ''; l.innerHTML = its.length ? its.map((x, k) => { const hd = x.g !== g ? `<div class="ck-g">${esc(x.g)}</div>` : ''; g = x.g; return `${hd}<button type="button" class="ck-i" role="option" data-k="${k}" style="--c:${x.c || 'var(--accent)'}">${x.av ? `<span class="av" style="background:${chatterColor(x.av)}">${esc(initials(x.l))}</span>` : `<span class="ck-ic">${x.ic}</span>`}<span class="ck-t"><b>${esc(x.l)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span>${HI.chev}</button>`; }).join('') : `<p class="hm-no">Rien trouvé pour « ${esc(q.value.trim())} ».</p>`; mark(); };
+  const go = k => { const x = its[k]; if (!x) return; closeModal(true); x.go(); };
+  q.addEventListener('input', draw);
+  q.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); i = (i + (e.key === 'ArrowDown' ? 1 : its.length - 1)) % (its.length || 1); mark(); } else if (e.key === 'Enter') { e.preventDefault(); go(i); } });
+  l.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) go(+b.dataset.k); });
+  l.addEventListener('pointermove', e => { const b = e.target.closest('[data-k]'); if (b && +b.dataset.k !== i) { i = +b.dataset.k; $$('.ck-i', l).forEach((z, k) => z.setAttribute('aria-selected', String(k === i))); } });
+  draw(); q.focus();
+}
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#ckQ') ? closeModal() : ckOpen(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-ck]')) ckOpen(); });
+
+/* ---------- planning : glisser un chatteur d'un shift ou d'un modèle à l'autre (souris) ---------- */
+// même modèle : ses plateformes le suivent ; autre modèle : la même plateforme si elle existe, sinon la première
+function plMove(D, cid, from, to) {
+  const l = planOf(D).filter(s => s.chatterId === cid), row = from && l.find(s => s.slot === from.slot && (s.accts || []).some(k => splitAcct(k).modelId === from.m)), nm = cName(cid);
+  if (!to) { if (!row) return; const rest = (row.accts || []).filter(k => splitAcct(k).modelId !== from.m), nb = { ...(row.boxes || {}) }; delete nb[from.m]; return plDo(D, { [row.sid]: rest.length ? { accts: rest, boxes: { [from.m]: null } } : null }, [row], `${nm} retiré ${slAdv(from.slot) ? slAdv(from.slot) : ''}, ${mName(from.m)}`); }
+  if (from && from.slot === to.slot && from.m === to.m) return;
+  const tgt = l.find(s => s.slot === to.slot && s !== row), plats = accounts().filter(a => a.modelId === to.m).map(a => a.platformId); if (!plats.length) return;
+  const had = row ? (row.accts || []).filter(k => splitAcct(k).modelId === from.m).map(k => splitAcct(k).platformId) : (S.chatters[cid]?.shift?.accts || []).filter(k => splitAcct(k).modelId === to.m).map(k => splitAcct(k).platformId);
+  const keep = had.filter(p => plats.includes(p)), nw = (keep.length ? keep : [plats[0]]).map(p => to.m + '|' + p), patch = {}, was = [];
+  // ses box le suivent si elles sont libres là-bas
+  const used = planOf(D).filter(s => s.slot === to.slot && s.chatterId !== cid).flatMap(s => boxList(s.boxes?.[to.m])), mine = row && from.m === to.m ? boxList(row.boxes?.[to.m]) : [], free = mine.includes('all') ? (used.length ? [] : mine) : used.includes('all') ? [] : mine.filter(b => !used.includes(b));
+  if (row && row.slot === to.slot) { was.push(row); patch[row.sid] = { accts: [...new Set([...(row.accts || []).filter(k => splitAcct(k).modelId !== from.m), ...nw])], boxes: { [from.m]: null } }; }
+  else {
+    if (row) { was.push(row); const rest = (row.accts || []).filter(k => splitAcct(k).modelId !== from.m); patch[row.sid] = rest.length ? { accts: rest, boxes: { [from.m]: null } } : null; }
+    if (tgt) { was.push(tgt); patch[tgt.sid] = { accts: [...new Set([...(tgt.accts || []), ...nw])], ...(free.length ? { boxes: { [to.m]: free } } : {}) }; }
+    else patch[uid()] = tplFull({ slot: to.slot, chatterId: cid, accts: nw, ...(free.length ? { boxes: { [to.m]: free } } : {}) });
+  }
+  const lost = mine.length && !free.length;
+  return plDo(D, patch, was, `${nm} : ${slotL(to.slot)}, ${mName(to.m)}${lost ? ', box à choisir' : ''}`);
+}
+function plDo(D, patch, was, msg) {
+  const back = Object.fromEntries(Object.keys(patch).map(sid => { const o = was.find(s => s.sid === sid); if (!o) return [sid, null]; const b = { ...(o.boxes || {}) }; Object.keys(patch[sid]?.boxes || {}).forEach(m => { if (!(m in b)) b[m] = null; }); return [sid, { slot: o.slot, chatterId: o.chatterId, accts: o.accts || [], ...(Object.keys(b).length ? { boxes: b } : {}) }]; }));
+  const put = p => D === TPL ? tplWrite(p) : writeMap('plan', D, 'shifts', p);
+  return guard(() => put(patch)).then(ok => { if (ok) toast(msg, false, () => guard(() => put(back), 'Planning remis comme avant')); });
+}
+{
+  let G = null;
+  const end = drop => {
+    if (!G) return; const g = G; G = null; document.body.classList.remove('dragging'); g.gh?.remove(); g.bin?.remove(); g.el.classList.remove('dg'); $$('.dz').forEach(x => x.classList.remove('dz'));
+    if (!g.on) return; const stop = e => { e.stopPropagation(); e.preventDefault(); }; window.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', stop, true), 50);
+    if (drop && g.to) plMove(g.D, g.cid, g.from, g.to === 'bin' ? null : g.to);
+  };
+  $('#view').addEventListener('pointerdown', e => {
+    if (e.button || e.pointerType === 'touch' || !S.canWrite || S.tab !== 'plan') return;
+    const n = e.target.closest('.pv-daycard .pv-n, .pld-idle .pv-tag'); if (!n) return; const td = n.closest('td[data-m]');
+    G = { x: e.clientX, y: e.clientY, el: n.closest('.pv-nb') || n, cid: n.dataset.c, D: n.dataset.d, from: td ? { slot: td.dataset.slot, m: td.dataset.m } : null };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!G) return; if (!e.buttons) return end(false);
+    if (!G.on) {
+      if (Math.hypot(e.clientX - G.x, e.clientY - G.y) < 6) return;
+      G.on = true; document.body.classList.add('dragging'); G.el.classList.add('dg'); G.gh = document.createElement('div'); G.gh.className = 'dg-gh'; G.gh.innerHTML = `<span class="av sm" style="background:${chatterColor(G.cid)}">${esc(initials(cName(G.cid)))}</span>${esc(cName(G.cid))}`; document.body.append(G.gh);
+      if (G.from) { G.bin = document.createElement('div'); G.bin.className = 'dg-bin'; G.bin.innerHTML = `${ICONS.trash}Déposer ici pour retirer`; document.body.append(G.bin); }
+    }
+    G.gh.style.transform = `translate(${e.clientX + 10}px,${e.clientY + 8}px)`;
+    const t = document.elementFromPoint(e.clientX, e.clientY), td = t?.closest?.('.pv-daycard td[data-m]'), bin = t?.closest?.('.dg-bin');
+    $$('.dz').forEach(x => x.classList.remove('dz')); G.to = null;
+    if (bin) { bin.classList.add('dz'); G.to = 'bin'; } else if (td) { td.classList.add('dz'); G.to = { slot: td.dataset.slot, m: td.dataset.m }; }
+  });
+  window.addEventListener('pointerup', () => end(true)); window.addEventListener('pointercancel', () => end(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') end(false); });
+}
+if (/Mac|iP/.test(navigator.platform || '')) $('#ckKey').textContent = '⌘K';
 render();
 connect();
 })();
