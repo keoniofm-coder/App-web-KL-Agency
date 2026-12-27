@@ -3820,6 +3820,19 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 .hb-bar { height: 10px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 8%, transparent); overflow: hidden; display: flex; gap: 2px }
 .hb-bar i { display: block; border-radius: 3px; background: var(--c, var(--sec)); min-width: 3px }
 .hm-day { background: var(--tint) }
+/* vocal et partage d'écran de chaque chatteur du shift */
+.hm-vs { font-size: 13px; color: var(--muted) }
+.vo-on .hm-p { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 112px 84px }
+.hm-vo { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0 }
+.vo { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.3; color: var(--muted); white-space: nowrap }
+.vo svg { width: 15px; height: 15px; flex: none } .vo.ok svg { color: var(--good) }
+.vo.no { color: var(--warn); font-weight: 600 }
+.vo-on { container: vo / inline-size }
+@media (min-width: 761px) { @container vo (max-width: 610px) {
+  .vo-on .hm-p { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 78px } .hm-pw { grid-column: 1; grid-row: 1 / 3 } .hm-st { grid-column: 2; grid-row: 1 } .hm-vo { grid-column: 2; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 2px 12px } .hm-pv { grid-column: 3; grid-row: 1 / 3 } .hm-vo:empty { display: none }
+} } @container vo (max-width: 500px) {
+  .vo-on .hm-p { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px } .hm-pw { grid-row: 1 } .hm-st { grid-column: 1; grid-row: 2; padding-left: 50px; display: flex; flex-wrap: wrap; gap: 0 7px; align-items: baseline } .hm-vo { grid-column: 1; grid-row: 3; padding-left: 50px } .hm-pv { grid-column: 2; grid-row: 1 / 4 }
+} }
 .hm-day .hm-goal { background: color-mix(in srgb, var(--fg) 5%, transparent); border-color: transparent }
 
 /* ---------- la bande des jours : Planning, Pointage et Ventes ---------- */
@@ -4084,6 +4097,12 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 .svb-col, .svb-c { grid-template-columns: minmax(0, 1fr) } .svb-c { min-width: 0 } .svb-m b { white-space: nowrap }
 :root { --sv-nul: #F0844C } :root[data-theme="light"] { --sv-nul: #C4551B }
 @media (max-width: 700px) { .v-plan .pl-ar-acc > *, .v-plan .pl-ar-acc .pl-agb { min-width: 0; max-width: 100% } .v-plan .pl-ar-acc .pl-agb { display: flex; flex-wrap: wrap; gap: 3px 4px } }
+@media (max-width: 760px) {
+  .vo-on .hm-p { grid-template-columns: minmax(0, 1fr) auto } .vo-on .hm-pv { grid-row: 1 / 4 }
+  .hm-vo { grid-column: 1; padding-left: 50px; flex-direction: row; flex-wrap: wrap; gap: 2px 14px } .hm-vo:empty { display: none } .vo-on .hm-act { grid-column: 1 / -1 }
+}
+/* entre 861 et 900 px, le menu est caché mais sa colonne restait : la page tenait dans 236 px */
+@media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr) } }
 </style>
 </head>
 <body>
@@ -4392,6 +4411,7 @@ async function connect() {
   db.doc('config/access').onSnapshot(s => { S.access = s.exists ? s.data() : {}; schedule(); }, onErr);
   db.doc('config/discord').onSnapshot(s => { S.discord = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/discordPost').onSnapshot(s => { S.dpost = s.exists ? s.data() : null; schedule(); }, onErr);
+  db.doc('config/vocal').onSnapshot(s => voApply(s.exists ? s.data() : null), onErr);
   db.doc('config/goals').onSnapshot(s => { S.goals = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/planning').onSnapshot(s => { S.tpl = s.exists ? s.data() : null; S.loaded.tpl = true; schedule(); }, onErr);
   db.doc('config/wysper').onSnapshot(s => { S.wyCfg = s.exists ? s.data() : null; schedule(); }, onErr);
@@ -9231,9 +9251,9 @@ function viewHome() {
   const ppl = [...new Set(plan.map(s => s.chatterId))].map(cid => { const l = plan.filter(s => s.chatterId === cid), s = { ...l[0], accts: [...new Set(l.flatMap(x => x.accts || []))], boxes: Object.assign({}, ...l.map(x => x.boxes || {})) }; return { s, cid, st: liveState(s, ns) }; }).sort((a, b) => a.st.o - b.st.o || (sale[b.cid] || 0) - (sale[a.cid] || 0));
   const pb = ppl.filter(p => p.st.o < 3).length, there = ppl.filter(p => p.st.h).length;
   const pc = Math.min(100, (t - ns.start) / (ns.end - ns.start) * 100);
-  h += `<div class="hm-2"><section class="card hm-live"><header class="hm-lh"><div><h2>Shift ${esc(slLow(ns.k))}</h2><p>${there} présent${plS(there)} sur ${ppl.length}${pb ? `, <b class="bad">${pb} à voir</b>` : ppl.length ? ', tout va bien' : ''}</p></div>${canSee('att') ? `<button type="button" class="btn sm" data-act="hmGo" data-t="plan" data-pm="att">Pointage</button>` : ''}</header>
+  h += `<div class="hm-2"><section class="card hm-live"><header class="hm-lh"><div><h2>Shift ${esc(slLow(ns.k))}</h2><p>${there} présent${plS(there)} sur ${ppl.length}${pb ? `, <b class="bad">${pb} à voir</b>` : ppl.length ? ', tout va bien' : ''}</p>${voSum(ppl)}</div>${canSee('att') ? `<button type="button" class="btn sm" data-act="hmGo" data-t="plan" data-pm="att">Pointage</button>` : ''}</header>
     <div class="hm-tl" style="--c:${slotVar(ns.k)}" role="img" aria-label="Shift commencé il y a ${hmDur(t - ns.start)}, fini dans ${hmDur(ns.end - t)}"><span>${hmH(ns.start)}</span><i><u style="width:${pc.toFixed(1)}%"></u></i><span>${hmH(ns.end)}</span></div>
-    <div class="hm-ppl">${ppl.map(p => hmRow(p, ns, sale[p.cid] || 0, us[p.cid] || 0, msgs[p.cid], money)).join('') || `<p class="hm-no">Personne n'est au planning pour ce shift.</p>`}</div></section><div class="hm-r">`;
+    <div class="hm-ppl ${ppl.some(p => p.st.v) ? 'vo-on' : ''}">${ppl.map(p => hmRow(p, ns, sale[p.cid] || 0, us[p.cid] || 0, msgs[p.cid], money)).join('') || `<p class="hm-no">Personne n'est au planning pour ce shift.</p>`}</div></section><div class="hm-r">`;
   const todo = hmTodos(), open = S.home?.all, shown = open ? todo : todo.slice(0, 5);
   h += `<section class="card hm-todo"><header class="hm-lh"><h2>À régler</h2>${todo.length ? `<span class="hm-n">${todo.length}</span>` : ''}</header>${todo.length ? `<ul>${shown.map(x => `<li style="--c:var(--${x.c})"><i></i><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button type="button" class="btn sm" data-act="${x.act}" ${Object.entries(x.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(x.b)}</button></li>`).join('')}</ul>${todo.length > 5 ? `<button type="button" class="hm-more" data-act="hmAll">${open ? 'Réduire' : `Voir les ${todo.length - 5} autres`}</button>` : ''}` : `<p class="hm-ok">${IC.check}Rien à régler, tu es à jour.</p>`}</section>`;
   // la suite : prochain shift, puis les day off à venir
@@ -9249,7 +9269,7 @@ function hmRow({ s, cid, st }, ns, v, us, ms, money) {
   const act = w && (st.ask || st.rep) ? `<div class="hm-act">${st.ask ? `<button type="button" class="btn sm" data-act="hmMark" data-st="present" data-c="${cid}">Il est là</button><button type="button" class="btn sm" data-act="hmMark" data-st="absent" data-c="${cid}">Absent</button>` : ''}<button type="button" class="btn sm" data-act="hmFind" data-d="${ns.d}" data-slot="${ns.k}" data-c="${cid}" data-k="${(s.accts || []).join(',')}">Remplacer</button></div>` : '';
   const max = Math.max(us, v, 1);
   return `<div class="hm-p ${st.o < 3 ? 'al' : ''} ${st.o > 7 ? 'out' : ''}" style="--c:var(--${st.c})"><button type="button" class="hm-pw" data-cf="${cid}"><span class="hm-pa"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><i></i></span><span class="hm-pn"><b>${esc(cName(cid))}</b><small>${where}</small></span></button>
-    <span class="hm-st"><b>${esc(st.t)}</b>${st.s ? `<small>${esc(st.s)}</small>` : ms != null ? `<small>${wyN(ms)} message${plS(ms)} depuis ${new Date().getHours()}h</small>` : ''}</span>
+    <span class="hm-st"><b>${esc(st.t)}</b>${st.s ? `<small>${esc(st.s)}</small>` : ms != null ? `<small>${wyN(ms)} message${plS(ms)} depuis ${new Date().getHours()}h</small>` : ''}</span>${voOk() ? voHtml(st.v) : ''}
     ${money ? `<span class="hm-pv" title="${us ? `Son habitude sur ce shift : ${fmt0(us)} net` : ''}"><b class="tn">${fmt0(v)}</b>${us ? `<span class="hm-pb"><i style="width:${(v / max * 100).toFixed(0)}%"></i></span><small>sur ${fmt0(us)}</small>` : ''}</span>` : ''}${act}</div>`;
 }
 // la journée en 24 barres : ventes Telegram de chaque heure, trait = d'habitude, créneaux dessous avec leur CA
@@ -9477,6 +9497,29 @@ function shiftPpl(ns) {
   const plan = dayPlan(ns.d).filter(s => s.slot === ns.k);
   return [...new Set(plan.map(s => s.chatterId))].filter(c => S.chatters[c]).map(cid => ({ cid, st: liveState(plan.find(s => s.chatterId === cid), ns) })).sort((a, b) => a.st.o - b.st.o || cName(a.cid).localeCompare(cName(b.cid), 'fr'));
 }
+/* ---------- vocal et partage d'écran en direct : config/vocal, écrit par le bot à chaque changement et toutes les 2 min ---------- */
+const VO_OLD = 6 * 6e4, VO_MIN = 2 * 6e4, voSvg = (k, ok) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k === 'v' ? '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>' : '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20.5h6"/>'}${ok ? '' : '<path d="M4 3l16 18"/>'}</svg>`;
+function voApply(v) { const k = v && JSON.stringify(v.list || {}) + (Date.now() - num(v.at) < VO_OLD); S.vocal = v; if (k !== S.voSig) { S.voSig = k; schedule(); } }
+const voOk = () => !!S.vocal && Date.now() - num(S.vocal.at) < VO_OLD;
+// null : on ne sait pas (le bot n'écrit plus, ou pas de compte Discord relié)
+const voOf = cid => { if (!voOk()) return null; const x = S.vocal.list?.[cid]; return x ? { in: !!x.in, scr: !!x.in && !!x.scr, n: x.n || '', t: num(x.t), st: num(x.st) } : S.chatters[cid]?.discordId ? { in: false, scr: false, n: '', t: 0, st: 0 } : null; };
+const liveState87 = liveState;
+liveState = function (s, ns) {
+  let st = liveState87(s, ns); const v = voOf(s.chatterId); if (!v) return st;
+  const a = attOf(ns.d, ns.k, s.chatterId) || {}, t = Date.now(), cut = a.status === 'coupure' && a.cutAt && !a.cutEnd;
+  // pas de clock in, mais il est bien dans le vocal : on le dit
+  if (!st.h) { if (v.in && !a.out && !cut && st.o < 8) { st.v = v; if (st.o < 2) st.s = 'mais il est en vocal'; } return st; }
+  if (v.in && v.scr && /^(Pas dans le vocal|Écran pas partagé)$/.test(st.t)) st = { o: 6, h: 1, c: 'good', t: a.in ? `Là depuis ${hmH(a.in)}` : 'Présent' };
+  // sorti du vocal ou écran coupé depuis 2 minutes : à voir, comme l'alerte du bot
+  const f = !v.in ? v.t : !v.scr ? v.st : 0, since = Math.max(f, num(a.in), ns.start);
+  if (st.o > 2 && f && t - since >= VO_MIN) st = { o: 1, h: 1, c: 'warn', t: v.in ? 'Écran pas partagé' : 'Pas dans le vocal', s: `depuis ${hmDur(t - since)}` };
+  st.v = v; return st;
+};
+const voPill = (k, ok, l, tt) => `<span class="vo ${ok ? 'ok' : 'no'}" title="${esc(tt)}">${voSvg(k, ok)}<span>${l}</span></span>`, voAt = x => x ? ` depuis ${hmH(x)}` : '';
+const voHtml = v => v ? `<span class="hm-vo">${voPill('v', v.in, v.in ? 'Vocal' : 'Pas en vocal', v.in ? `En vocal${v.n ? ` dans ${v.n}` : ''}${voAt(v.t)}` : `Pas en vocal${voAt(v.t)}`)}${voPill('e', v.scr, v.scr ? 'Écran' : 'Écran coupé', v.scr ? `Partage son écran${voAt(v.st)}` : `Ne partage pas son écran${voAt(v.st)}`)}</span>` : '<span class="hm-vo"></span>';
+// en haut de la carte : combien sont en vocal et partagent, ou depuis quand le bot ne répond plus
+const voSum = ppl => { if (!S.vocal) return ''; if (!voOk()) return `<p class="hm-vs">Vocal et écran : pas de nouvelles du bot depuis ${hmH(num(S.vocal.at))}</p>`; const l = ppl.filter(p => p.st.v); if (!l.length) return ''; const n = l.filter(p => p.st.v.in).length, e = l.filter(p => p.st.v.scr).length; return `<p class="hm-vs">${n} en vocal, ${e} écran${plS(e)} partagé${plS(e)}</p>`; };
+
 navTree = function (cur) {
   const closed = navClosed(), B = navBadges();
   const b = (k, l, pm) => { const n = B[pm || k]; return `<button type="button" data-t="${k}" ${pm ? `data-pm="${pm}"` : ''} class="${pm ? 'nsub' : ''}" ${cur(k, pm) ? 'aria-current="page"' : ''}>${pm ? ICONS[pm] : ICONS[k]}<span>${l}</span>${n ? `<span class="nb" style="--nc:${n[1]}" title="${esc(n[2])}">${n[0]}</span>` : ''}</button>`; };
