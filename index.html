@@ -6453,12 +6453,13 @@ function planOffs() {
 async function saveOff(form) {
   const c = form.c.value, d = form.d.value; if (!c || !d) { toast('Choisis le chatteur et la date.', true); return; }
   if (isOff(c, d)) { toast(`${cName(c)} est déjà en day off ce jour-là.`, true); return; }
-  const cf = offConflicts(c, d); if (cf.length) { toast(`${cName(cf[0].chatterId)} est déjà en day off ce jour-là sur ${offScopeText(offScope(cf[0].chatterId, d, cf[0]))} (1 seul par shift, toutes modèles).`, true); return; }
+  // shift déjà pris par un autre : permis ici (gérants), l'avertissement est dans la fiche (offWarn) ; refusé aux chatteurs sur Discord
+  const cf = offConflicts(c, d).map(o => cName(o.chatterId));
   const rm = form.rm.checked; const sc = offScope(c, d);
   await guard(async () => {
     await db.collection('offs').add({ chatterId: c, date: d, note: form.n.value.trim(), at: Date.now(), slots: sc.slots, accts: sc.accts });
     if (rm) { const patch = {}; planOf(d).filter(s => s.chatterId === c).forEach(s => patch[s.sid] = null); if (Object.keys(patch).length) await writeMap('plan', d, 'shifts', patch); }
-  }, `Day off enregistré pour ${cName(c)}`);
+  }, `Day off enregistré pour ${cName(c)}${cf.length ? ` · ${cf.join(', ')} aussi off sur ce shift` : ''}`);
 }
 function offWarn() {
   const c = $('#offC')?.value, d = $('#offD')?.value, w = $('#offWarn'); if (!w) return;
@@ -6466,7 +6467,7 @@ function offWarn() {
   const n = offsCount(c, d), q = num(S.settings.dayOffQuota) || 3; const sh = planOf(d).filter(s => s.chatterId === c);
   let h = n >= q ? `<div class="pl-msg bad">${IC.alert}<span>${esc(cName(c))} a déjà pris ${n} day off ce mois-ci (limite ${q}).</span></div>` : `<div class="pl-msg mute">${IC.calendar}<span>${n}/${q} day off utilisés ce mois-ci.</span></div>`;
   if (isOff(c, d)) h += `<div class="pl-msg bad">${IC.alert}<span>Déjà en day off ce jour-là.</span></div>`;
-  offConflicts(c, d).forEach(o => { h += `<div class="pl-msg bad">${IC.alert}<span>${esc(cName(o.chatterId))} est déjà en day off ce jour-là sur ${esc(offScopeText(offScope(o.chatterId, d, o)))} : 1 seul day off par shift, toutes modèles confondues.</span></div>`; });
+  offConflicts(c, d).forEach(o => { h += `<div class="pl-msg warn">${IC.alert}<span>${esc(cName(o.chatterId))} est déjà en day off ce jour-là sur ${esc(offScopeText(offScope(o.chatterId, d, o)))}. Tu peux quand même poser celui-ci.</span></div>`; });
   if (sh.length) h += `<div class="pl-msg info">${IC.clock}<span>Planifié ce jour : ${sh.map(s => slotPill(s.slot) + ' ' + (s.accts || []).map(acctText).map(esc).join(', ')).join(' · ')}</span></div>`;
   w.innerHTML = h;
 }
