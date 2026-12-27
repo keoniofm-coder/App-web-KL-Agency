@@ -3823,7 +3823,7 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 /* vocal et partage d'écran de chaque chatteur du shift */
 .hm-vs { font-size: 13px; color: var(--muted) }
 .hm-pv small { text-align: right; line-height: 1.35 } .hm-pv small span { white-space: nowrap }
-.hm-ppl .hm-p { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 152px } .hm-ppl.vo-on .hm-p { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 106px 152px }
+.hm-ppl .hm-p { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 108px } .hm-ppl.vo-on .hm-p { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 112px 108px }
 .hm-vo { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0 }
 .vo { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.3; color: var(--muted); white-space: nowrap }
 .vo svg { width: 15px; height: 15px; flex: none } .vo.ok svg { color: var(--good) }
@@ -9273,7 +9273,7 @@ function hmRow({ s, cid, st }, ns, v, us, ms, money) {
   const max = Math.max(us, v, 1);
   return `<div class="hm-p ${st.o < 3 ? 'al' : ''} ${st.o > 7 ? 'out' : ''}" style="--c:var(--${st.c})"><button type="button" class="hm-pw" data-cf="${cid}"><span class="hm-pa"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><i></i></span><span class="hm-pn"><b>${esc(cName(cid))}</b><small>${where}</small></span></button>
     <span class="hm-st"><b>${esc(st.t)}</b>${st.s ? `<small>${esc(st.s)}</small>` : ms != null ? `<small>${wyN(ms)} message${plS(ms)} depuis ${new Date().getHours()}h</small>` : ''}</span>${voOk() ? voHtml(st.v) : ''}
-    ${money ? `<span class="hm-pv" title="${us ? `Son habitude sur ce shift : ${fmt0(us)} net` : ''}"><b class="tn">${fmt0(v)}</b>${us ? `<span class="hm-pb"><i style="width:${(v / max * 100).toFixed(0)}%"></i></span><small>moyenne habituelle <span class="tn">${fmt0(us)}</span></small>` : ''}</span>` : ''}${act}</div>`;
+    ${money ? `<span class="hm-pv" title="${us ? `Son habitude sur ce shift : ${fmt0(us)} net` : ''}"><b class="tn">${fmt0(v)}</b>${us ? `<span class="hm-pb"><i style="width:${(v / max * 100).toFixed(0)}%"></i></span><small>Habituel <span class="tn">~${fmt0(us)}</span></small>` : ''}</span>` : ''}${act}</div>`;
 }
 // la journée en 24 barres : ventes Telegram de chaque heure, trait = d'habitude, créneaux dessous avec leur CA
 function hmChart(ns, bySlot) {
