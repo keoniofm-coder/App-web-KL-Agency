@@ -4130,6 +4130,13 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 /* la liste de paie tient dans une fenêtre étroite (avant, elle dépassait à 820 et 1024 px) */
 @media (min-width: 761px) and (max-width: 1120px) { .v-pay .pay-tbl { --cols: 34px 38px minmax(128px, 1.35fr) minmax(108px, 1fr) 78px 150px 26px } .v-pay .pay-hd, .v-pay .pay-row, .v-pay .pay-ft { column-gap: 8px } .v-pay .pay-hd > span:nth-child(-n+2) { font-size: 9px; letter-spacing: 0 } }
 .pr-m .pr-l { margin-bottom: 14px }
+/* ================= v90 : note des chatteurs ================= */
+.svb-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.svb-col { container-type: inline-size } @container (max-width: 175px) { .svb-t .av { display: none } }
+.sv-late { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 11px 14px 11px 16px; border-radius: 16px; background: color-mix(in srgb, var(--sec) 9%, var(--surface)); margin-bottom: 12px; font-size: 13.5px }
+.sv-late p { margin: 0; flex: 1 1 260px; color: var(--muted); line-height: 1.45 } .sv-late b { color: var(--fg); font-weight: 650 }
+.sv-au-v { line-height: 1.4 }
+@media (min-width: 701px) and (max-width: 1250px) { .svb { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 </style>
 </head>
 <body>
@@ -5828,49 +5835,97 @@ function svStats(m) {
   let cur, prev;
   try { cur = groupBy(entries(from, to), 'chatterId'); prev = groupBy(entries(pf, pt), 'chatterId'); } finally { ENT_M = keep; }
   const att = groupBy(attIn(from, to), 'chatterId'), pens = groupBy(penMonth(m).filter(p => p.cid), 'cid'), wy = wyChatStats(from, to) || {}, afks = groupBy(afkIn(from, to), 'cid');
-  const out = {};
+  const plats = svPlats(from, to), prev2 = svSeen(pf, pe), out = {};
   Object.keys(S.chatters).forEach(cid => {
-    const a = agg(cur[cid] || [], rate, 'EUR'), p = agg(prev[cid] || [], rate, 'EUR'), l = att[cid] || [], pl = pens[cid] || [], w = wy[cid];
-    const ab = l.filter(x => x.status === 'absent').length;
-    out[cid] = { net: a.net, shifts: a.shifts, per: a.shifts ? a.net / a.shifts : null, prev: p.net,
-      att: { n: l.length, ab, ret: l.filter(x => x.status === 'retard').length, cp: l.filter(x => x.status === 'coupure').length, rate: l.length ? (l.length - ab) / l.length * 100 : null },
+    const a = agg(cur[cid] || [], rate, 'EUR'), p = agg(prev[cid] || [], rate, 'EUR'), l = att[cid] || [], pl = pens[cid] || [], wx = wy[cid];
+    const ab = l.filter(x => x.status === 'absent').length, w = svWork(cid, l, cur[cid] || [], a, plats);
+    out[cid] = { net: a.net, ...w, prev: p.net, isNew: !prev2.has(cid),
+      att: { n: l.length, ab, days: l.filter(x => x.status !== 'absent').map(x => x.date), ret: l.filter(x => x.status === 'retard').length, cp: l.filter(x => x.status === 'coupure').length, rate: l.length ? (l.length - ab) / l.length * 100 : null },
       pen: { n: pl.length, eur: r2(pl.reduce((s, x) => s + (curOfP(x) === 'EUR' ? num(x.amount) : 0), 0)), oth: pl.filter(x => !SV_PEN_PRES.includes(x.fault)) },
       afk: { n: (afks[cid] || []).length, min: (afks[cid] || []).reduce((s, x) => s + x.min, 0), l: afks[cid] || [] },
-      wy: w ? { rate: wyRate(w), rt: wyRt(w) } : null };
+      wy: wx ? { rate: wyRate(wx), rt: wyRt(wx) } : null };
   });
   // rang au CA net du mois, parmi ceux qui ont vendu
   const rk = Object.keys(out).filter(c => out[c].net > 0).sort((a, b) => out[b].net - out[a].net);
   rk.forEach((c, i) => { out[c].rank = i + 1; });
-  svAuto(out);
-  return { by: out, n: rk.length, from, to, pf, pt, full: to === end };
+  svAuto(out, { from, to, m });
+  return { by: out, n: rk.length, from, to, pf, pt, full: to === end, late: svLate(out, plats, to) };
 }
 const svSpan = st => st.full ? 'mois entier' : `du 1er au ${dShort(st.to)}`;
-// ---- statut de l'app : note sur 100 avec les chiffres du mois (au moins SV_MIN shifts), puis seuils
-const SV_MIN = 4;
-const SV_W = [['ca', 'Ventes', 40], ['pres', 'Présence', 20], ['pen', 'Fautes', 15], ['unl', 'Déblocage', 15], ['rt', 'Réponse', 10]];
+// ---- note de l'app sur 100 (Kéoni, 28 déc. 2026 : « plus prendre en compte le CA, les absences surtout et le CA par shift »)
+const SV_MIN = 4; // shifts travaillés avec des ventes connues
+const SV_W = [['ca', 'CA du mois', 35], ['per', 'CA par shift', 25], ['abs', 'Absences', 25], ['ser', 'Retards et AFK', 10], ['pen', 'Fautes', 5]];
 const SV_CUT = [[80, 'top'], [62, 'bon'], [45, 'moyen'], [30, 'nul'], [0, 'virer']];
-const SV_PEN_PRES = ['retard', 'absence', 'coupure']; // déjà comptées dans la présence
-const SV_AFK = 5; // points de présence retirés par AFK (écran ou messages, 5 min ou plus)
+const SV_PEN_PRES = ['retard', 'absence', 'coupure']; // déjà comptées dans les absences et les retards
+const SV_GONE = 7; // jours sans shift, et plus au planning : il ne travaille plus, pas de note
 const andList = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`;
 const svClamp = v => Math.max(0, Math.min(100, v));
-function svAuto(out) {
-  // milieu de l'équipe : médiane du CA net par shift de ceux qui ont au moins 3 shifts de ventes
-  const ps = Object.values(out).filter(x => x.shifts >= 3 && x.per > 0).map(x => x.per).sort((a, b) => a - b), q = ps.length;
-  const med = q ? (q % 2 ? ps[(q - 1) / 2] : (ps[q / 2 - 1] + ps[q / 2]) / 2) : 0;
-  Object.values(out).forEach(x => {
-    const n = Math.max(x.shifts, x.att.n); if (n < SV_MIN) { x.auto = null; return; }
-    const a = x.att, oth = x.pen.oth || [];
+const svMid = l => { const a = l.slice().sort((x, y) => x - y), q = a.length; return q ? (q % 2 ? a[(q - 1) / 2] : (a[q / 2 - 1] + a[q / 2]) / 2) : 0; };
+// dernier jour avec des ventes, par plateforme : Twizz est tapé à la main, souvent en une fois pour la quinzaine
+function svPlats(from, to) {
+  const o = {}, keep = ENT_M; ENT_M = null;
+  try { entries(from, to).forEach(e => { if (num(e.sales) + num(e.tips) > 0 && e.date > (o[e.platformId] || '')) o[e.platformId] = e.date; }); } finally { ENT_M = keep; }
+  return o;
+}
+// chatteurs vus (pointés ou avec des ventes) entre deux dates
+function svSeen(a, b) { const o = new Set(attIn(a, b).map(x => x.chatterId)), keep = ENT_M; ENT_M = null; try { entries(a, b).forEach(e => o.add(e.chatterId)); } finally { ENT_M = keep; } return o; }
+// shifts travaillés du mois, ceux dont les ventes ne sont pas encore dans l'app (wait), et le CA par shift travaillé
+function svWork(cid, marks, ents, a, plats) {
+  const days = [...marks.map(x => x.date), ...ents.map(e => e.date)].sort(), on = marks.filter(x => x.status !== 'absent'), wl = {};
+  if (!marks.length) return { shifts: a.shifts, known: a.shifts, wait: 0, wl, per: a.shifts ? a.net / a.shifts : null, first: days[0] || '', last: days[days.length - 1] || '' };
+  let wait = 0;
+  on.forEach(x => {
+    const ks = planOf(x.date).find(s => s.chatterId === cid && s.slot === x.slot)?.accts || [], ps = [...new Set(ks.map(k => splitAcct(k).platformId))];
+    if (ps.length && ps.every(p => (plats[p] || '') < x.date)) { wait++; ps.forEach(p => { wl[p] = (wl[p] || 0) + 1; }); }
+  });
+  const known = on.length - wait;
+  return { shifts: on.length, known, wait, wl, per: known > 0 && (a.net > 0 || known >= SV_MIN) ? a.net / known : null, first: days[0] || '', last: on.map(x => x.date).sort().pop() || '' };
+}
+// plateformes en retard : des shifts travaillés depuis plus de 2 jours et aucune vente tapée depuis
+function svLate(out, plats, to) {
+  const o = {}; Object.values(out).forEach(x => Object.entries(x.wl || {}).forEach(([p, n]) => { (o[p] ||= { n: 0, c: 0 }).n += n; o[p].c++; }));
+  const l = Object.entries(o).filter(([p]) => (plats[p] || '') < addDays(to, -2)).map(([p, v]) => ({ p, d: plats[p] || '', ...v }));
+  return l.length ? l : null;
+}
+const svLateBar = l => `<div class="sv-late" role="status">${l.map(z => { const n = esc(S.platforms[z.p]?.name || 'cette plateforme'); return `<p><b>${z.d ? `Les ventes ${n} s'arrêtent au ${dShort(z.d).replace(/\.$/, '')}.` : `Aucune vente ${n} tapée ce mois-ci.`}</b> ${z.n > 1 ? `${z.n} shifts faits depuis attendent` : '1 shift fait depuis attend'} leurs ventes, les notes bougeront quand elles seront tapées.</p>`; }).join('')}<button class="btn sm" type="button" data-act="hmGo" data-t="sales">Taper les ventes</button></div>`;
+const svShiftsTxt = x => x.shifts ? x.wait ? `${x.known} shift${plS(x.known)} compté${plS(x.known)} sur ${x.shifts}` : `${x.shifts} shift${plS(x.shifts)}` : '';
+// plus au planning (base, ni aujourd'hui ni après) et pas de shift depuis une semaine
+function svIsGone(cid, x, m) {
+  if (m !== today().slice(0, 7) || !x.last || x.last >= addDays(today(), -SV_GONE)) return false;
+  if (S.tpl ? planOf(TPL).some(s => s.chatterId === cid) : habSlots(S.chatters[cid]?.shift).length) return false;
+  return !daysIn(today(), addDays(today(), 6)).some(d => planOf(d).some(s => s.chatterId === cid));
+}
+const svWhy = x => !x?.why ? 'Pas encore de shift ce mois-ci' : x.why.k === 'gone' ? `Plus de shift depuis le ${dShort(x.last)}` : x.why.k === 'wait' ? `Ventes ${x.why.p.map(p => S.platforms[p]?.name).filter(Boolean).join(' et ') || ''} pas encore tapées`.replace('  ', ' ') : `Moins de ${SV_MIN} shifts ce mois-ci`;
+const svRankNo = x => !x?.why ? 3 : { wait: 0, few: 1, gone: 2 }[x.why.k];
+function svAuto(out, { from, to, m }) {
+  const nd = daysIn(from, to).length, afk0 = Object.keys(S.afk || {}).sort()[0] || '';
+  const team = [];
+  Object.entries(out).forEach(([cid, x]) => {
+    x.auto = null; x.why = null;
+    if (!x.shifts && !x.att.n) return;
+    if (svIsGone(cid, x, m)) x.why = { k: 'gone' };
+    else if (x.known < SV_MIN) x.why = x.wait && x.shifts >= SV_MIN ? { k: 'wait', p: Object.keys(x.wl) } : { k: 'few' };
+    if (x.why) return;
+    // CA comparable : les shifts dont les ventes manquent comptent à sa moyenne, un nouveau est ramené à ses jours de présence
+    const full = x.net + x.wait * x.per, d0 = x.isNew && x.first > from ? daysIn(x.first, to).length : nd;
+    x.cmp = full * nd / Math.max(Math.min(7, nd), d0); team.push(x);
+  });
+  // milieu de l'équipe : médianes de ceux qui ont une note
+  const mCa = svMid(team.map(x => x.cmp)), mPer = svMid(team.map(x => x.per)), E = v => fmt0(v, 'EUR');
+  team.forEach(x => {
+    const a = x.att, oth = x.pen.oth || [], pAb = a.n ? a.ab / a.n * 100 : 0, wn = a.n - a.ab;
+    const afN = x.afk.n, afS = Math.max(1, a.days.filter(d => d >= afk0).length), why = [x.wait && `${x.wait} shift${plS(x.wait)} sans ventes tapées compté${plS(x.wait)} à sa moyenne`, x.isNew && x.first > from && `arrivé le ${dShort(x.first)}, ramené au mois`].filter(Boolean);
     const parts = {
-      ca: { s: med ? svClamp(50 * (x.per || 0) / med) : 50, v: x.per ? `${fmt0(x.per, 'EUR')} par shift, le milieu de l'équipe est à ${fmt0(med, 'EUR')}` : 'Aucune vente sur ses shifts' },
-      pres: a.n ? { s: svClamp(100 - 25 * a.ab - 8 * a.ret - SV_AFK * x.afk.n), v: a.ab || a.ret || x.afk.n ? andList([a.ab && `${a.ab} absence${plS(a.ab)}`, a.ret && `${a.ret} retard${plS(a.ret)}`, x.afk.n && `${x.afk.n} AFK (${afkTxt(0, x.afk.min).replace(/^0 AFK · /, '')})`].filter(Boolean)) : `aucune absence, aucun retard ni AFK sur ${a.n} shift${plS(a.n)}` } : null,
-      pen: { s: svClamp(100 - 20 * oth.length), v: oth.length ? oth.map(penLbl).join(', ') : 'aucune faute de chatting ou de comportement' },
-      unl: x.wy?.rate != null ? { s: svClamp((x.wy.rate - 5) / 25 * 100), v: `${pct(x.wy.rate)} des PPV payés` } : null,
-      rt: x.wy?.rt != null ? { s: svClamp((300 - x.wy.rt) / 240 * 100), v: `${wyDur(x.wy.rt)} en médiane` } : null,
+      ca: { s: mCa > 0 ? svClamp(50 * x.cmp / mCa) : 50, v: `${E(x.net)}${why.length ? `, compté ${E(x.cmp)} (${andList(why)})` : ''}, le milieu de l'équipe est à ${E(mCa)}` },
+      per: { s: mPer > 0 ? svClamp(50 * x.per / mPer) : 50, v: `${E(x.per)} par shift travaillé, le milieu de l'équipe est à ${E(mPer)}` },
+      abs: a.n ? { s: svClamp(100 - 5 * pAb), v: a.ab ? `${a.ab} absence${plS(a.ab)} sur ${a.n} shifts (${Math.round(pAb)} %)` : `aucune absence sur ${a.n} shifts` } : null,
+      ser: wn > 0 ? { s: svClamp(100 - 200 * a.ret / wn - 20 * afN / afS), v: a.ret || afN ? andList([a.ret && `${a.ret} retard${plS(a.ret)}`, afN && `${afN} AFK (${afkTxt(afN, x.afk.min).split('·').pop().trim()})`].filter(Boolean)) : 'aucun retard, aucun AFK' } : null,
+      pen: { s: svClamp(100 - 20 * oth.length), v: oth.length ? Object.entries(groupBy(oth, penLbl)).map(([l, q]) => q.length > 1 ? `${l} × ${q.length}` : l).join(', ') : 'aucune faute de chatting ou de comportement' },
     };
     let sw = 0, sum = 0; const list = [];
-    SV_W.forEach(([k, l, w]) => { const p = parts[k]; list.push({ k, l, w, s: p ? Math.round(p.s) : null, v: p ? p.v : k === 'pres' ? 'pas de shift pointé' : 'pas de chiffres Wysper' }); if (p) { sw += w; sum += w * p.s; } });
+    SV_W.forEach(([k, l, w]) => { const p = parts[k]; list.push({ k, l, w, s: p ? Math.round(p.s) : null, v: p ? p.v : 'pas de shift pointé' }); if (p) { sw += w; sum += w * p.s; } });
     const score = Math.round(sum / sw);
-    x.auto = { score, k: SV_CUT.find(([t]) => score >= t)[1], parts: list, med };
+    x.auto = { score, k: SV_CUT.find(([t]) => score >= t)[1], parts: list };
   });
 }
 // statut retenu : celui choisi à la main, sinon celui de l'app
@@ -5897,9 +5952,10 @@ function viewSuivi() {
   const secs = keys.map(k => {
     const l = (by[k] || []).sort(order); if (!l.length) return '';
     const o = svOf(k);
-    return `<section class="card sv-grp ${k ? '' : 'none'}" style="--c:${o.c}"><div class="sv-gh">${o.e ? `<span class="sv-ge" aria-hidden="true">${o.e}</span>` : ''}<h2>${esc(o.g)}</h2><span class="sv-gn">${l.length}</span>${k ? '' : `<p class="hint">Moins de ${SV_MIN} shifts ce mois-ci : pas encore de statut de l'app.</p>`}</div>${head}<div class="sv-list" role="list">${l.map(c => svRow(c, B, st.n)).join('')}</div></section>`;
+    return `<section class="card sv-grp ${k ? '' : 'none'}" style="--c:${o.c}"><div class="sv-gh">${o.e ? `<span class="sv-ge" aria-hidden="true">${o.e}</span>` : ''}<h2>${esc(o.g)}</h2><span class="sv-gn">${l.length}</span>${k ? '' : `<p class="hint">Pas assez de shifts ou de ventes connues ce mois-ci, ou plus au planning.</p>`}</div>${head}<div class="sv-list" role="list">${l.map(c => svRow(c, B, st.n)).join('')}</div></section>`;
   }).join('');
-  h += `<p class="hint sv-src">Chiffres ${esc(bonMo(m).dmo)} (${esc(svSpan(st))}) : ventes de l'app, Pointage, AFK vus par le bot, pénalités Discord et Wysper pour Telegram. L'évolution du CA compare au même nombre de jours ${esc(bonMo(st.pf.slice(0, 7)).dmo)}. <b>Note</b> : la note sur 100 de l'app ; 🤖 = statut donné par l'app, pas encore choisi par toi.</p>`;
+  h += `<p class="hint sv-src">Chiffres ${esc(bonMo(m).dmo)} (${esc(svSpan(st))}) : ventes de l'app, Pointage, AFK vus par le bot, pénalités Discord et Wysper pour Telegram. L'évolution du CA compare au même nombre de jours ${esc(bonMo(st.pf.slice(0, 7)).dmo)}. <b>Note</b> : CA du mois 35 %, CA par shift travaillé 25 %, absences 25 %, retards et AFK 10 %, fautes 5 % ; 🤖 = statut donné par l'app, pas encore choisi par toi.</p>`;
+  if (st.late) h += svLateBar(st.late);
   h += secs || `<div class="card empty"><h3>Personne ici</h3><p>Aucun chatteur avec ce statut${V.inact ? '' : ' parmi les actifs'}.</p></div>`;
   if (inact.length) h += `<div class="sv-more"><button class="btn sm" type="button" data-act="svInact">${V.inact ? 'Cacher les inactifs' : inact.length > 1 ? `Voir aussi les ${inact.length} inactifs` : "Voir aussi l'inactif"}</button></div>`;
   $('#view').innerHTML = h;
@@ -5913,7 +5969,7 @@ function svRow(c, B, n) {
   const att = !a.n ? '' : a.ret && a.ab ? `${a.ret} ret. · ${a.ab} abs.` : a.ret ? `${a.ret} retard${plS(a.ret)}` : a.ab ? `${a.ab} absence${plS(a.ab)}` : x.afk?.n ? '' : 'rien à redire';
   return `<div class="sv-row ${c.active === false ? 'inact' : ''}" role="listitem" data-act="svOpen" data-id="${c.id}">
     <span class="sv-who" data-cf="${c.id}"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="sv-wn"><b title="${nm}">${nm}</b><small>${esc(svHab(c.id))}</small>${tag}${r ? `<span class="sv-rev ${r < today() ? 'late' : ''}">⏳ ${esc(svRevTxt(r))}</span>` : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</span></span>
-    <span class="sv-note" data-l="Note">${au ? svScore(au) : `<span class="sv-sc none" title="Moins de ${SV_MIN} shifts ce mois-ci"><b>–</b></span>`}</span>
+    <span class="sv-note" data-l="Note">${au ? svScore(au) : `<span class="sv-sc none" title="${esc(svWhy(x))}"><b>–</b></span>`}</span>
     <span class="sv-ks">
       ${cell('CA net', x.net ? fmt0(x.net, 'EUR') : no, x.net && x.prev ? dlt(x.net, x.prev) : '')}
       ${cell('Par shift', x.per != null ? fmt0(x.per, 'EUR') : no, x.shifts ? `${x.shifts} shift${plS(x.shifts)}${x.rank ? ` · ${svOrd(x.rank)}/${n}` : ''}` : '')}
@@ -5968,14 +6024,14 @@ function svOpen(cid) {
     const autoH = au ? `<div class="sv-auto" style="--c:${svOf(au.k).c}">
         <div class="sv-au-h">${svScore(au, true)}<div class="sv-au-t"><span>🤖 Statut de l'app</span><b>${svOf(au.k).e} ${esc(svOf(au.k).l)}</b></div>${d.status === au.k ? '<span class="sv-au-ok">Comme toi</span>' : `<button class="btn sm" type="button" data-svapp="${au.k}" data-score="${au.score}">${mine ? 'Prendre ce statut' : 'Valider ce statut'}</button>`}</div>
         <div class="sv-au-l">${au.parts.map(z => `<div class="sv-au-r ${z.s == null ? 'na' : ''}"><span class="sv-au-n">${esc(z.l)}<small>${z.w} %</small></span><span class="sv-au-b"><i style="width:${z.s ?? 0}%"></i></span><b class="tn">${z.s ?? '–'}</b><small class="sv-au-v">${esc(z.v)}</small></div>`).join('')}</div>
-        <p class="hint">Note sur 100 avec ses chiffres ${esc(bonMo(m).dmo)}. 80 et plus : Top · 62 : Bon · 45 : Moyen · 30 : Dernière chance · en dessous : À virer. ${mine ? 'Ton statut passe avant celui de l\u2019app.' : 'Tant que tu n\u2019as rien choisi, il est rangé avec ce statut.'}</p>
-      </div>` : `<p class="hint sv-au-none">🤖 Pas encore de statut de l'app : il faut au moins ${SV_MIN} shifts dans le mois.</p>`;
+        <p class="hint">Note sur 100 avec ses chiffres ${esc(bonMo(m).dmo)}. CA et CA par shift : 50 points au milieu de l'équipe, 100 au double. Absences : 0 point à partir d'un shift manqué sur 5. 80 et plus : Top · 62 : Bon · 45 : Moyen · 30 : Dernière chance · en dessous : À virer. ${mine ? 'Ton statut passe avant celui de l\u2019app.' : 'Tant que tu n\u2019as rien choisi, il est rangé avec ce statut.'}</p>
+      </div>` : `<p class="hint sv-au-none">Pas de note de l'app : ${esc(svWhy(x).replace(/^./, c => c.toLowerCase()))}.</p>`;
     const kc = (l, v, sub = '') => `<div class="sv-kc"><span>${l}</span><b class="tn">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     const no = '<span class="muted">–</span>';
     const fk = x.afk || { n: 0, min: 0, l: [] };
     const attS = a.n ? [`${a.ret} retard${plS(a.ret)}`, `${a.ab} absence${plS(a.ab)}`, a.cp ? `${a.cp} coupure${plS(a.cp)}` : '', fk.n ? afkTxt(fk.n, fk.min) : ''].filter(Boolean).join(' · ') : fk.n ? afkTxt(fk.n, fk.min) : 'Pas de shift pointé';
     const hh = t => new Date(num(t)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
-    const afkH = fk.n ? `<div class="sv-afk"><div class="sv-afk-h"><b>AFK du mois</b><small>${esc(afkTxt(fk.n, fk.min))} · −${SV_AFK} points de présence chacun dans la note</small></div><ul>${fk.l.slice().reverse().map(r => `<li class="${r.live ? 'live' : ''}"><span class="sv-afk-i" aria-hidden="true">${afkIc(r)}</span><span class="sv-afk-d">${esc(dShort(r.date))}${r.slot ? ' · ' + esc(slotL(r.slot)) : ''}</span><span class="sv-afk-w">${r.k === 'msg' ? 'Aucun message Wysper' : r.why === 'vocal' ? 'Pas dans le vocal' : 'Écran pas partagé'}</span><span class="sv-afk-t tn">${hh(r.from)} → ${r.live ? 'en cours' : hh(r.to)}</span><b class="tn">${r.min} min</b></li>`).join('')}</ul></div>` : '';
+    const afkH = fk.n ? `<div class="sv-afk"><div class="sv-afk-h"><b>AFK du mois</b><small>${esc(afkTxt(fk.n, fk.min))} · comptés par shift dans la note</small></div><ul>${fk.l.slice().reverse().map(r => `<li class="${r.live ? 'live' : ''}"><span class="sv-afk-i" aria-hidden="true">${afkIc(r)}</span><span class="sv-afk-d">${esc(dShort(r.date))}${r.slot ? ' · ' + esc(slotL(r.slot)) : ''}</span><span class="sv-afk-w">${r.k === 'msg' ? 'Aucun message Wysper' : r.why === 'vocal' ? 'Pas dans le vocal' : 'Écran pas partagé'}</span><span class="sv-afk-t tn">${hh(r.from)} → ${r.live ? 'en cours' : hh(r.to)}</span><b class="tn">${r.min} min</b></li>`).join('')}</ul></div>` : '';
     box.innerHTML = `<div class="modal-h"><div class="who sv-mh"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><div style="min-width:0"><h2>${nm}</h2><small>${esc(svHab(cid))}</small></div></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
       <div class="sv-sec"><div class="sv-sh">Statut${d.statusAt && mine ? `<small>choisi ${esc(svWhen(d.statusAt).replace(/ à .*/, '').replace(/^(\d)/, 'le $1'))}${d.statusBy ? ' · ' + svBy(d.statusBy) : ''}</small>` : '<small>pas encore choisi par toi</small>'}</div>
         <div class="sv-pick" role="radiogroup" aria-label="Statut de ${nm}">${SV.map(z => `<button type="button" role="radio" aria-checked="${d.status === z.k}" data-svst="${z.k}" style="--c:${z.c}"><span class="sv-pe" aria-hidden="true">${z.e}</span><span>${esc(z.l)}</span></button>`).join('')}</div>
@@ -5985,7 +6041,7 @@ function svOpen(cid) {
       <div class="sv-sec"><div class="sv-sh">Chiffres ${esc(bonMo(m).dmo)}<small>${esc(svSpan(st))}</small></div>
         <div class="sv-kg">
           ${kc('CA net', x.net ? fmt0(x.net, 'EUR') : no, x.net || x.prev ? `${x.prev ? dlt(x.net, x.prev) + ' ' : ''}<span>vs ${esc(fmt0(x.prev || 0, 'EUR'))} ${esc(bonMo(st.pf.slice(0, 7)).dmo.replace(/^de /, 'en ').replace(/^d’/, 'en '))}</span>` : '')}
-          ${kc('Par shift', x.per != null ? fmt0(x.per, 'EUR') : no, x.shifts ? `${x.shifts} shift${plS(x.shifts)}` : 'Aucune vente')}
+          ${kc('Par shift', x.per != null ? fmt0(x.per, 'EUR') : no, svShiftsTxt(x) || 'Aucun shift')}
           ${kc('Classement', x.rank ? `${svOrd(x.rank)}<small class="sv-of"> / ${st.n}</small>` : no, 'au CA net du mois')}
           ${kc('Présence', a.n ? Math.round(a.rate) + ' %' : no, attS)}
           ${kc('Pénalités', x.pen?.n || '0', x.pen?.eur ? '−' + esc(paE(x.pen.eur)) + ' sur la paie' : 'aucune amende')}
@@ -9811,9 +9867,9 @@ const svRing = s => `<svg class="sv-ring" viewBox="0 0 36 36" aria-hidden="true"
 function svCard(c, B) {
   const x = B[c.id] || {}, a = x.att || {}, e = svEff(c.id, B), au = x.auto, r = svRev(c.id), last = svNotes(c.id).find(z => !z.kind), diff = !e.app && au && au.k !== e.k;
   const tags = [a.ab && [`${a.ab} abs.`, 'bad'], a.ret && [`${a.ret} retard${plS(a.ret)}`, 'warn'], x.afk?.n && [`${x.afk.n} AFK`, 'warn'], x.pen?.oth?.length && [`${x.pen.oth.length} faute${plS(x.pen.oth.length)}`, 'bad']].filter(Boolean);
-  return `<article class="svb-c" data-c="${c.id}" data-act="svOpen" data-id="${c.id}" tabindex="0" role="button" aria-label="Ouvrir le suivi de ${esc(cName(c.id))}"><div class="svb-t"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="svb-n"><b>${esc(cName(c.id))}</b><small>${esc(svHab(c.id))}</small></span><span class="svb-s" title="Note de l'app sur 100">${au ? svRing(au.score) + `<b class="tn">${au.score}</b>` : '<b>–</b>'}</span></div>
+  return `<article class="svb-c" data-c="${c.id}" data-act="svOpen" data-id="${c.id}" tabindex="0" role="button" aria-label="Ouvrir le suivi de ${esc(cName(c.id))}"><div class="svb-t"><span class="av" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}</span><span class="svb-n"><b title="${esc(cName(c.id))}">${esc(cName(c.id))}</b><small>${esc(svHab(c.id))}</small></span>${au ? `<span class="svb-s" title="Note de l'app sur 100">${svRing(au.score)}<b class="tn">${au.score}</b></span>` : ''}</div>
     <div class="svb-m"><span><b class="tn">${x.net ? fmt0(x.net, 'EUR') : '–'}</b>${x.net && x.prev ? dlt(x.net, x.prev) : ''}</span><span><b class="tn">${x.per != null ? fmt0(x.per, 'EUR') : '–'}</b><small>par shift</small></span></div>
-    ${tags.length || r ? `<div class="svb-g">${r ? `<span class="pill ${r < today() ? 'bad' : 'warn'}">${esc(cap(svLeft(r)))}</span>` : ''}${tags.map(([t, k]) => `<span class="pill ${k}">${t}</span>`).join('')}</div>` : ''}${last ? `<p>${esc(last.text)}</p>` : ''}${diff ? `<small class="svb-d">L'app dit ${esc(svOf(au.k).s.toLowerCase())}</small>` : e.app && e.k ? '<small class="svb-d">Choisi par l\'app</small>' : ''}</article>`;
+    ${tags.length || r ? `<div class="svb-g">${r ? `<span class="pill ${r < today() ? 'bad' : 'warn'}">${esc(cap(svLeft(r)))}</span>` : ''}${tags.map(([t, k]) => `<span class="pill ${k}">${t}</span>`).join('')}</div>` : ''}${last ? `<p>${esc(last.text)}</p>` : ''}${diff ? `<small class="svb-d">L'app dit ${esc(svOf(au.k).s.toLowerCase())}</small>` : e.app && e.k ? '<small class="svb-d">Choisi par l\'app</small>' : !au ? `<small class="svb-d">${esc(svWhy(x))}</small>` : ''}</article>`;
 }
 const viewSuivi87 = viewSuivi;
 viewSuivi = function () {
@@ -9825,9 +9881,9 @@ viewSuivi = function () {
     <div class="hb-bar" role="img" aria-label="Répartition des statuts">${[...SV, SV_NONE].map(s => by[s.k]?.length ? `<i style="flex:${by[s.k].length};--c:${s.c}" title="${esc(s.s)} : ${by[s.k].length}"></i>` : '').join('')}</div></section>`;
   const flt = $('.sv-flt', v), sw = seg('svV', mode, [['board', 'Tableau'], ['list', 'Liste']]);
   if (mode === 'board') {
-    const inact = V.inact ? all : act, ord = (a, b) => (B[b.id]?.auto?.score ?? -1) - (B[a.id]?.auto?.score ?? -1), grp = groupBy(inact, c => svEff(c.id, B).k), al = $('.sv-alert', v), more = $('.sv-more', v);
-    v.innerHTML = `${hero}<div class="sv-bar"><p class="hint"><span class="dv-lg">Glisse une carte pour changer son statut, clique dessus pour ses chiffres et tes remarques.</span><span class="dv-sm">Touche une carte pour son statut, ses chiffres et tes remarques.</span></p>${sw}</div>${al ? al.outerHTML : ''}<div class="svb" style="--n:${SV.length + (grp['']?.length ? 1 : 0)}">${[...SV, ...(grp['']?.length ? [SV_NONE] : [])].map(s => `<section class="svb-col" data-sv="${s.k}" style="--c:${s.c}"><header><h2>${esc(s.s)}</h2><span>${grp[s.k]?.length || 0}</span></header>${(grp[s.k] || []).sort(ord).map(c => svCard(c, B)).join('') || `<p class="svb-0">Personne</p>`}</section>`).join('')}</div>${more ? more.outerHTML : ''}`;
-  } else { v.insertAdjacentHTML('afterbegin', hero); const w = document.createElement('div'); w.className = 'sv-bar'; flt.before(w); w.append(flt); w.insertAdjacentHTML('beforeend', sw); }
+    const inact = V.inact ? all : act, ord = (a, b) => (B[b.id]?.auto?.score ?? -1) - (B[a.id]?.auto?.score ?? -1) || svRankNo(B[a.id]) - svRankNo(B[b.id]) || (B[b.id]?.net || 0) - (B[a.id]?.net || 0), grp = groupBy(inact, c => svEff(c.id, B).k), al = $('.sv-alert', v), lt = $('.sv-late', v), more = $('.sv-more', v);
+    v.innerHTML = `${hero}<div class="sv-bar"><p class="hint"><span class="dv-lg">Glisse une carte pour changer son statut, clique dessus pour ses chiffres et tes remarques.</span><span class="dv-sm">Touche une carte pour son statut, ses chiffres et tes remarques.</span></p>${sw}</div>${al ? al.outerHTML : ''}${lt ? lt.outerHTML : ''}<div class="svb" style="--n:${SV.length + (grp['']?.length ? 1 : 0)}">${[...SV, ...(grp['']?.length ? [SV_NONE] : [])].map(s => `<section class="svb-col" data-sv="${s.k}" style="--c:${s.c}"><header><h2>${esc(s.s)}</h2><span>${grp[s.k]?.length || 0}</span></header>${(grp[s.k] || []).sort(ord).map(c => svCard(c, B)).join('') || `<p class="svb-0">Personne</p>`}</section>`).join('')}</div>${more ? more.outerHTML : ''}`;
+  } else { v.insertAdjacentHTML('afterbegin', hero); const w = document.createElement('div'); w.className = 'sv-bar'; const lt = $('.sv-late', v); if (lt) flt.after(lt); flt.before(w); w.append(flt); w.insertAdjacentHTML('beforeend', sw); }
 };
 // glisser une carte d'une colonne à l'autre (souris)
 async function svDrop(cid, k) {
@@ -9960,10 +10016,11 @@ const salW = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 // salon trouvé pour un chatteur pas encore relié : son compte Discord y est ajouté (et aucun autre chatteur), sinon le même nom
 function salFound() {
   const cs = activeChatters(), used = new Set(cs.map(c => salOf(c.id)).filter(Boolean)), free = Object.entries(salList()).filter(([id]) => !used.has(id)), by = Object.fromEntries(cs.filter(c => c.discordId).map(c => [c.discordId, c.id])), out = {};
+  const cat = new Set(Object.values(salList()).filter(s => new Set((s.u || []).map(u => by[u]).filter(Boolean)).size === 1).map(s => s.p || ''));
   const hit = {}; free.forEach(([id, s]) => { const l = [...new Set((s.u || []).map(u => by[u]).filter(Boolean))]; if (l.length === 1) (hit[l[0]] ||= []).push([id, s]); });
   cs.forEach(c => {
     if (salOf(c.id)) return; const nm = salW(c.name)[0] || '', named = l => l.filter(([, s]) => nm && salW(s.n).includes(nm)), a = hit[c.id] || [];
-    const one = a.length === 1 ? a : named(a).length === 1 ? named(a) : !a.length ? named(free).filter(([, s]) => !(s.u || []).some(u => by[u] && by[u] !== c.id)) : [];
+    const one = a.length === 1 ? a : named(a).length === 1 ? named(a) : !a.length ? named(free).filter(([, s]) => (!cat.size || cat.has(s.p || '')) && !(s.u || []).some(u => by[u] && by[u] !== c.id)) : [];
     if (one.length === 1 && cs.filter(x => salW(x.name)[0] === nm).length === 1 || one.length === 1 && a.length) out[c.id] = one[0][0];
   });
   // un salon trouvé pour deux chatteurs n'est proposé à personne
