@@ -4137,6 +4137,10 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 .sv-late p { margin: 0; flex: 1 1 260px; color: var(--muted); line-height: 1.45 } .sv-late b { color: var(--fg); font-weight: 650 }
 .sv-au-v { line-height: 1.4 }
 @media (min-width: 701px) and (max-width: 1250px) { .svb { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+/* v91 : rôle admin */
+#cRole { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: var(--muted) } #cRole .checks label { color: var(--fg) } #cRole .checks label:has(input:checked) { color: var(--accent) } #cRole .hint { font-weight: 500; line-height: 1.45 }
+.pill.adm { background: var(--accent-soft); color: var(--accent) }
+.cf-adm { margin: 14px 2px 0; color: var(--muted); font-size: 13.5px; line-height: 1.5 }
 </style>
 </head>
 <body>
@@ -4228,7 +4232,12 @@ try { let t = localStorage.getItem('kl_tab'); if (t === 'dash' && !localStorage.
 
 /* ================= référentiel ================= */
 const sortedBy = (obj, f = 'name') => Object.entries(obj).map(([id, v]) => ({ id, ...v })).sort((a, b) => String(a[f] || '').localeCompare(String(b[f] || ''), 'fr'));
-const activeChatters = () => sortedBy(S.chatters).filter(c => c.active !== false);
+// un admin (role 'admin') n'est pas compté comme chatteur : ni dans les compteurs, ni au suivi, ni dans les day off. Il reste choisissable, en bas des listes
+const isAdm = c => c?.role === 'admin';
+const activeChatters = () => sortedBy(S.chatters).filter(c => c.active !== false && !isAdm(c));
+const admins = () => sortedBy(S.chatters).filter(c => c.active !== false && isAdm(c));
+const onTeam = () => [...activeChatters(), ...admins()];
+const admOpts = opt => { const l = admins(); return l.length ? `<optgroup label="Admins">${l.map(opt).join('')}</optgroup>` : ''; };
 const colorIn = (obj, pal) => id => { const i = sortedBy(obj).findIndex(m => m.id === id); return pal[(i < 0 ? 0 : i) % pal.length]; };
 const modelColor = id => colorIn(S.models, MODEL_COLORS)(id);
 // OnlyFans orange, Telegram bleu, Uncove rouge (par nom), les autres prennent la palette
@@ -4989,10 +4998,11 @@ function viewSales() {
   $('#tools').innerHTML = `<div class="stepper"><button class="navstep" type="button" data-act="sprev" aria-label="Jour précédent">‹</button><input type="date" id="sdate" value="${d}" aria-label="Date"><button class="navstep" type="button" data-act="snext" aria-label="Jour suivant">›</button><button class="navstep" type="button" data-act="stoday">Aujourd'hui</button></div><button class="btn" type="button" data-act="addchatter">+ Chatteur</button><button class="btn primary imp-cta" type="button" data-act="simport">${ICONS.upload}Importer un export CRM</button>`;
   const saved = Object.entries(S.days[d]?.entries || {}).filter(([, e]) => e).map(([id, e]) => ({ ...e, id, date: d }));
   const plan = planOf(d);
-  // tous les chatteurs actifs, sauf ceux en day off (gardés s'ils ont déjà des ventes ce jour-là)
+  // tous les chatteurs actifs, sauf ceux en day off (gardés s'ils ont déjà des ventes ce jour-là) ; un admin seulement s'il a un shift ce jour-là
   const cards = {};
   const offIds = [];
-  activeChatters().forEach(c => { if (isOff(c.id, d)) { offIds.push(c.id); return; } cards[c.id] = { chatterId: c.id, saved: [] }; });
+  const admIn = c => plan.some(s => s.chatterId === c.id) || Object.values(S.att[d]?.marks || {}).some(a => a?.chatterId === c.id && a.status);
+  [...activeChatters(), ...admins().filter(admIn)].forEach(c => { if (isOff(c.id, d)) { offIds.push(c.id); return; } cards[c.id] = { chatterId: c.id, saved: [] }; });
   saved.forEach(e => (cards[e.chatterId] ||= { chatterId: e.chatterId, saved: [] }).saved.push(e));
   let h = `<div class="statbar" id="sstat"></div>`;
   h += wyBar(d);
@@ -5003,8 +5013,8 @@ function viewSales() {
   h += `<div class="card flat sl"><div class="sl-cols" aria-hidden="true"><span>Chatteur</span><span>Modèle</span><span>Ventes</span><span>Tips</span><span class="r">Total brut</span><span class="r">Paie</span><span></span></div>`;
   const allAccts = accounts();
   // tri par shift (matin → nuit), puis sans shift, les inactifs tout en bas
-  const grpOf = cd => { const c = S.chatters[cd.chatterId]; if (!c || c.active === false) return 99; const m = plan.filter(s => s.chatterId === cd.chatterId).sort((x, y) => slotIdx(x.slot) - slotIdx(y.slot))[0]; return slotIdx(m?.slot || habSlot(c)); };
-  const grpL = g => g === 99 ? 'Inactifs' : g < SLOTS.length ? `${slotPill(SLOTS[g].k)} <span>${SLOTS[g].h}</span>` : 'Sans shift';
+  const grpOf = cd => { const c = S.chatters[cd.chatterId]; if (!c || c.active === false) return 99; const m = plan.filter(s => s.chatterId === cd.chatterId).sort((x, y) => slotIdx(x.slot) - slotIdx(y.slot))[0]; return isAdm(c) && !m ? 98 : slotIdx(m?.slot || habSlot(c)); };
+  const grpL = g => g === 99 ? 'Inactifs' : g === 98 ? 'Admins' : g < SLOTS.length ? `${slotPill(SLOTS[g].k)} <span>${SLOTS[g].h}</span>` : 'Sans shift';
   let lastG = null;
   Object.values(cards).map(cd => ({ cd, g: grpOf(cd) })).sort((a, b) => a.g - b.g || cName(a.cd.chatterId).localeCompare(cName(b.cd.chatterId), 'fr')).forEach(({ cd, g }) => {
     if (g !== lastG) { h += `<div class="lh">${grpL(g)}</div>`; lastG = g; }
@@ -5159,7 +5169,7 @@ function addSaleModal(slot, chatterId) {
   const m = modal(`<div class="modal-h"><h2>${chatterId ? 'Ajouter une modèle au shift' : 'Vente hors planning'}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
     <form class="frow" id="asForm">
       <label class="f">Créneau<select name="slot">${SLOTS.map(s => `<option value="${s.k}" ${s.k === slot ? 'selected' : ''}>${s.l} (${s.h})</option>`).join('')}${slot === '' ? '<option value="" selected>Non précisé</option>' : ''}</select></label>
-      <label class="f">Chatteur<select name="c">${activeChatters().map(c => `<option value="${c.id}" ${c.id === chatterId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label class="f">Chatteur<select name="c">${[activeChatters()].map(l => { const o = c => `<option value="${c.id}" ${c.id === chatterId ? 'selected' : ''}>${esc(c.name)}</option>`; return l.map(o).join('') + admOpts(o); })[0]}</select></label>
       <label class="f full">Modèle et plateforme<select name="a">${accts.slice().sort(acctCmp).map(a => `<option value="${a.key}">${esc(mName(a.modelId))} · ${esc(pName(a.platformId))} (${sym(curOf(a.platformId))})</option>`).join('')}</select></label>
     </form>
     <div class="modal-f"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-save>Ajouter la ligne</button></div>`, 'sm');
@@ -5824,7 +5834,7 @@ function svHab(cid) {
   const slots = tp.length ? [...new Set(tp.map(x => x.slot))].sort((a, b) => slotIdx(a) - slotIdx(b)) : habSlots(c.shift);
   const accts = tp.length ? tp.flatMap(x => x.accts || []) : (c.shift?.accts || []);
   const ms = [...new Set(accts.map(k => splitAcct(k).modelId))].filter(m => S.models[m]).map(mName);
-  return [slots.map(slotL).join(' + '), ms.join(', ')].filter(Boolean).join(' · ') || 'Pas de shift habituel';
+  return [slots.map(slotL).join(' + '), ms.join(', ')].filter(Boolean).join(' · ') || (isAdm(c) ? 'Admin' : 'Pas de shift habituel');
 }
 // chiffres du mois de chaque chatteur : ventes de l'app (CA net en €), pointage, pénalités, Wysper (Telegram)
 function svStats(m) {
@@ -5846,7 +5856,7 @@ function svStats(m) {
       wy: wx ? { rate: wyRate(wx), rt: wyRt(wx) } : null };
   });
   // rang au CA net du mois, parmi ceux qui ont vendu
-  const rk = Object.keys(out).filter(c => out[c].net > 0).sort((a, b) => out[b].net - out[a].net);
+  const rk = Object.keys(out).filter(c => out[c].net > 0 && !isAdm(S.chatters[c])).sort((a, b) => out[b].net - out[a].net);
   rk.forEach((c, i) => { out[c].rank = i + 1; });
   svAuto(out, { from, to, m });
   return { by: out, n: rk.length, from, to, pf, pt, full: to === end, late: svLate(out, plats, to) };
@@ -5902,7 +5912,7 @@ function svAuto(out, { from, to, m }) {
   const team = [];
   Object.entries(out).forEach(([cid, x]) => {
     x.auto = null; x.why = null;
-    if (!x.shifts && !x.att.n) return;
+    if (!x.shifts && !x.att.n || isAdm(S.chatters[cid])) return;
     if (svIsGone(cid, x, m)) x.why = { k: 'gone' };
     else if (x.known < SV_MIN) x.why = x.wait && x.shifts >= SV_MIN ? { k: 'wait', p: Object.keys(x.wl) } : { k: 'few' };
     if (x.why) return;
@@ -5929,13 +5939,13 @@ function svAuto(out, { from, to, m }) {
   });
 }
 // statut retenu : celui choisi à la main, sinon celui de l'app
-const svEff = (cid, B) => { const k = svDoc(cid).status; if (SV.some(z => z.k === k)) return { k, app: false }; const a = B?.[cid]?.auto; return a ? { k: a.k, app: true } : { k: '', app: false }; };
+const svEff = (cid, B) => { if (isAdm(S.chatters[cid])) return { k: '', app: false }; const k = svDoc(cid).status; if (SV.some(z => z.k === k)) return { k, app: false }; const a = B?.[cid]?.auto; return a ? { k: a.k, app: true } : { k: '', app: false }; };
 const svScore = (a, big) => a ? `<span class="sv-sc ${big ? 'big' : ''}" style="--c:${svOf(a.k).c}" title="Note de l'app : ${a.score}/100"><b class="tn">${a.score}</b><i style="--p:${a.score}%"></i></span>` : '';
 function viewSuivi() {
   const V = svState(), m = V.m, cur = today().slice(0, 7);
   $('#sub').textContent = 'Un statut et des remarques par chatteur, à côté de ses chiffres du mois';
   $('#tools').innerHTML = `<div class="stepper"><button class="navstep" type="button" data-act="svPrev" aria-label="Mois précédent">‹</button><span class="lbl">${esc(cap(fd(m + '-01', { month: 'long', year: 'numeric' })))}</span><button class="navstep" type="button" data-act="svNext" aria-label="Mois suivant" ${m >= cur ? 'disabled' : ''}>›</button>${m === cur ? '' : '<button class="navstep pay-home" type="button" data-act="svHome">Ce mois</button>'}</div>`;
-  const all = sortedBy(S.chatters), act = all.filter(c => c.active !== false), inact = all.filter(c => c.active === false);
+  const all = sortedBy(S.chatters).filter(c => !isAdm(c)), act = all.filter(c => c.active !== false), inact = all.filter(c => c.active === false);
   if (!all.length) { $('#view').innerHTML = `<div class="card empty"><h3>Aucun chatteur</h3><p>Ajoute tes chatteurs dans l'onglet Équipe.</p></div>`; return; }
   const shown = V.inact ? all : act, st = svStats(m), B = st.by;
   const cnt = k => shown.filter(c => svEff(c.id, B).k === k).length, nApp = shown.filter(c => svEff(c.id, B).app).length;
@@ -6184,8 +6194,8 @@ async function exportCsv() {
 /* ================= ÉQUIPE ================= */
 // chatteurs triés par shift habituel (matin → nuit), puis sans shift, puis inactifs
 function teamOrder(cs) {
-  const g = c => c.active === false ? 99 : slotIdx(habSlot(c));
-  const lbl = k => k === 99 ? 'Inactifs' : k < SLOTS.length ? `${slotPill(SLOTS[k].k)} <span class="muted" style="text-transform:none;letter-spacing:0">${SLOTS[k].h}</span>` : 'Sans shift habituel';
+  const g = c => c.active === false ? 99 : isAdm(c) ? 98 : slotIdx(habSlot(c));
+  const lbl = k => k === 99 ? 'Inactifs' : k === 98 ? 'Admins' : k < SLOTS.length ? `${slotPill(SLOTS[k].k)} <span class="muted" style="text-transform:none;letter-spacing:0">${SLOTS[k].h}</span>` : 'Sans shift habituel';
   let last = null;
   return [...cs].sort((a, b) => g(a) - g(b) || String(a.name).localeCompare(String(b.name), 'fr')).map(c => { const k = g(c); const head = k !== last ? lbl(k) : ''; last = k; return { c, head }; });
 }
@@ -6193,15 +6203,22 @@ function teamOrder(cs) {
 function teamOrderByModel(cs) {
   const byShift = (a, b) => slotIdx(habSlot(a)) - slotIdx(habSlot(b)) || String(a.name).localeCompare(String(b.name), 'fr');
   const modsOf = c => new Set((c.shift?.accts || []).map(k => splitAcct(k).modelId).filter(id => S.models[id]));
-  const on = cs.filter(c => c.active !== false), out = [];
+  const on = cs.filter(c => c.active !== false && !isAdm(c)), out = [];
   const push = (l, head) => l.sort(byShift).forEach((c, i) => out.push({ c, head: i ? '' : head }));
   const cnt = n => ` <span class="muted" style="text-transform:none;letter-spacing:0">${n} chatteur${n > 1 ? 's' : ''}</span>`;
   sortedBy(S.models).forEach(m => { const l = on.filter(c => modsOf(c).has(m.id)); if (l.length) push(l, `<span class="tm-mh"><i style="background:${modelColor(m.id)}"></i>${esc(m.name)}</span>${cnt(l.length)}`); });
   const none = on.filter(c => !modsOf(c).size); if (none.length) push(none, 'Sans modèle habituel' + cnt(none.length));
+  push(cs.filter(c => c.active !== false && isAdm(c)), 'Admins');
   push(cs.filter(c => c.active === false), 'Inactifs');
   return out;
 }
 const habitText = (c, pill) => { const h = c.shift; const hs = habSlots(h); if (!hs.length) return '<span class="muted">—</span>'; const dd = h.days && h.days.length < 7 ? ' · ' + h.days.map(i => ['L', 'Ma', 'Me', 'J', 'V', 'S', 'D'][i]).join(' ') : ''; return `${pill ? hs.map(slotPill).join('') : `<b>${hs.map(slotL).join(' + ')}</b>`}${hs.length > 1 ? ' <span class="pill" title="Double shift">Double</span>' : ''} <span class="muted">${(h.accts || []).map(acctShort).map(esc).join(' · ')}${dd}</span>`; };
+// cellules d'une ligne : pour un admin, seulement ce qui le concerne
+function tmCells(c, byM, mlist, st) {
+  const no = '<span class="muted">–</span>', ad = isAdm(c) && c.active !== false, ca = agg(mlist.filter(e => e.chatterId === c.id)).gross;
+  const hab = ad ? `<span class="pill adm">Admin</span>${habSlots(c.shift).length ? ' ' + habitText(c, byM) : ''}` : habitText(c, byM);
+  return `<td class="tm-hab">${hab}</td>${S.canWallets === false ? '' : `<td class="tm-wal">${ad && !walOf(c.id) ? no : payWal(c.id)}</td>`}<td class="n tm-k" data-l="Commission">${ad ? no : pct(num(c.rate ?? 10))}</td><td class="muted tm-k" data-l="Paiement">${ad ? no : esc(c.method || '–')}</td><td class="n tm-k" data-l="Day off">${ad ? no : `${offsCount(c.id, today())}/${num(st.dayOffQuota) || 3}`}</td><td class="n tm-k" data-l="CA du mois">${ad && !ca ? no : `<span class="tm-ca">${tmSpark(c.id)}<b>${fmt0(ca)}</b></span>`}</td>`;
+}
 function viewTeam() {
   $('#sub').textContent = 'Chatteurs, modèles, plateformes et réglages';
   $('#tools').innerHTML = '';
@@ -6209,9 +6226,9 @@ function viewTeam() {
   const mlist = entries(monthStart(today()), today());
   if (!S.teamBy) { let v = ''; try { v = localStorage.getItem('kl_teamby') || ''; } catch (e) {} S.teamBy = v === 'model' ? 'model' : 'shift'; }
   const byM = S.teamBy === 'model';
-  $('#view').innerHTML = `<div class="card"><div class="card-head"><div><h2>Chatteurs</h2><p class="hint">${cs.filter(c => c.active !== false).length} actifs · ${byM ? 'rangés par modèle de leur shift habituel, du matin à la nuit' : 'clique sur un nom pour ouvrir sa fiche, sur la ligne pour la modifier'}</p></div><div class="tm-acts">${seg('teamBy', S.teamBy, [['shift', 'Par shift'], ['model', 'Par modèle']])}<button class="btn sm primary" type="button" data-act="addchatter">+ Chatteur</button></div></div>
+  $('#view').innerHTML = `<div class="card"><div class="card-head"><div><h2>Chatteurs</h2><p class="hint">${activeChatters().length} actif${plS(activeChatters().length)}${admins().length ? ` et ${admins().length} admin${plS(admins().length)}` : ''} · ${byM ? 'rangés par modèle de leur shift habituel, du matin à la nuit' : 'clique sur un nom pour ouvrir sa fiche, sur la ligne pour la modifier'}</p></div><div class="tm-acts">${seg('teamBy', S.teamBy, [['shift', 'Par shift'], ['model', 'Par modèle']])}<button class="btn sm primary" type="button" data-act="addchatter">+ Chatteur</button></div></div>
       ${cs.length ? `<div class="tbl-wrap"><table class="tm-tbl"><thead><tr><th>Nom</th><th>Shift habituel</th>${S.canWallets === false ? '' : '<th>Wallet crypto</th>'}<th class="n">Commission</th><th>Paiement</th><th class="n">Day off</th><th class="n">CA du mois</th></tr></thead><tbody>
-      ${(byM ? teamOrderByModel(cs) : teamOrder(cs)).map(({ c, head }) => `${head ? `<tr class="grp-row"><td colspan="${S.canWallets === false ? 6 : 7}">${head}</td></tr>` : ''}<tr class="click ${c.active === false ? 'inact' : ''}" data-act="editchatter" data-id="${c.id}"><td><div class="tm-n" data-cf="${c.id}" title="Ouvrir sa fiche"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}${tmLive(c.id)}</span><b>${esc(cName(c.id))}</b>${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}${dcTag(c)}</div></td><td class="tm-hab">${habitText(c, byM)}</td>${S.canWallets === false ? '' : `<td class="tm-wal">${payWal(c.id)}</td>`}<td class="n tm-k" data-l="Commission">${pct(num(c.rate ?? 10))}</td><td class="muted tm-k" data-l="Paiement">${esc(c.method || '–')}</td><td class="n tm-k" data-l="Day off">${offsCount(c.id, today())}/${num(st.dayOffQuota) || 3}</td><td class="n tm-k" data-l="CA du mois"><span class="tm-ca">${tmSpark(c.id)}<b>${fmt0(agg(mlist.filter(e => e.chatterId === c.id)).gross)}</b></span></td></tr>`).join('')}
+      ${(byM ? teamOrderByModel(cs) : teamOrder(cs)).map(({ c, head }) => `${head ? `<tr class="grp-row"><td colspan="${S.canWallets === false ? 6 : 7}">${head}</td></tr>` : ''}<tr class="click ${c.active === false ? 'inact' : ''}" data-act="editchatter" data-id="${c.id}"><td><div class="tm-n" data-cf="${c.id}" title="Ouvrir sa fiche"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(cName(c.id)))}${tmLive(c.id)}</span><b>${esc(cName(c.id))}</b>${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}${dcTag(c)}</div></td>${tmCells(c, byM, mlist, st)}</tr>`).join('')}
       </tbody></table></div>` : '<div class="empty"><p>Aucun chatteur pour le moment.</p></div>'}
     </div>
     ${teamDiscord()}
@@ -6411,6 +6428,7 @@ function chatterModal(id) {
   const m = modal(`<div class="modal-h"><h2>${id ? esc(c.name) : 'Nouveau chatteur'}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
     <form id="cForm" class="frow" autocomplete="off">
       <label class="f full">Nom ou pseudo<input type="text" name="name" value="${esc(c.name)}"></label>
+      <div class="f full" id="cRole" role="radiogroup" aria-label="Rôle">Rôle<div class="checks"><label><input type="radio" name="crole" value="" ${isAdm(c) ? '' : 'checked'}>Chatteur</label><label><input type="radio" name="crole" value="admin" ${isAdm(c) ? 'checked' : ''}>Admin</label></div><p class="hint" data-adm ${isAdm(c) ? '' : 'hidden'}>Un admin n'est plus compté comme chatteur : ni dans le suivi, ni dans les day off. Tu peux toujours le mettre sur un shift. Ses accès à l'app ne changent pas.</p></div>
       <label class="f">Commission (% du net)<input type="number" step="0.1" min="0" max="100" name="rate" value="${c.rate ?? 10}"></label>
       <label class="f">Moyen de paiement<input type="text" name="method" value="${esc(c.method || 'USDC')}"></label>
       ${S.canWallets === false ? '' : `<label class="f full">Wallet crypto <small class="muted" style="font-weight:600">· l'adresse où il est payé (aussi modifiable dans sa fiche Discord)${S.supa ? ', visible seulement par ceux que tu autorises' : ''}</small><input type="text" name="wallet" value="${esc(id ? walOf(id) : '')}" placeholder="ex : TQn9…" spellcheck="false" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></label>`}
@@ -6426,6 +6444,8 @@ function chatterModal(id) {
       <label class="check"><input type="checkbox" name="active" ${c.active !== false ? 'checked' : ''}> Actif</label>
     </form>
     <div class="modal-f">${id ? '<button class="btn danger left" type="button" data-del>Supprimer</button>' : ''}<button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-save>Enregistrer</button></div>`, 'sm');
+  const rlF = $('#cForm', m), rl = () => { const ad = rlF.crole.value === 'admin'; $('[data-adm]', m).hidden = !ad; $('.hb', m).hidden = ad && !$('input[name=slot]:checked', m); };
+  $('#cRole', m).addEventListener('change', rl); rl();
   $('#hbSlot', m).addEventListener('change', e => { if (e.target.checked && $$('input[name=slot]:checked', m).length > 2) { e.target.checked = false; toast('Deux shifts maximum (double shift).', true); } });
   $('#hbDays', m)?.addEventListener('change', e => { const all = $('input[name=alldays]', m); const ds = $$('input[name=day]', m); if (e.target === all) ds.forEach(x => x.checked = all.checked); else all.checked = ds.every(x => x.checked); });
   $('[data-save]', m).onclick = async () => {
@@ -6437,7 +6457,7 @@ function chatterModal(id) {
     const cid = id || 'c-' + uid();
     const old = id ? S.chatters[id] || {} : {};
     const wal = f.wallet ? f.wallet.value.replace(/\s+/g, '').slice(0, 200) : null;
-    const data = { name, rate: num(f.rate.value), method: f.method.value.trim(), notes: f.notes.value.trim(), active: f.active.checked, shift, ...(old.discordId ? { discordId: old.discordId } : {}) };
+    const data = { name, rate: num(f.rate.value), method: f.method.value.trim(), notes: f.notes.value.trim(), active: f.active.checked, shift, ...(f.crole.value === 'admin' ? { role: 'admin' } : {}), ...(old.discordId ? { discordId: old.discordId } : {}) };
     if (!id && S.tab === 'sales') { S.sales.focusC = cid; S.sales.q = ''; }
     const ok = await guard(async () => {
       await db.doc('chatters/' + cid).set(data);
@@ -6445,7 +6465,7 @@ function chatterModal(id) {
       if (wal !== null && (wal !== String(S.wallets?.[cid]?.wallet || '') || old.wallet)) await (wal ? db.doc('wallets/' + cid).set({ wallet: wal }) : db.doc('wallets/' + cid).delete());
       if (S.tpl) await tplSetChatter(cid, f.active.checked && shift ? shift.slots : [], shift?.accts || []);
       else if (apply) await applyHabit(cid, shift);
-    }, apply ? `${name} enregistré et placé sur le planning` : id ? 'Chatteur modifié' : `${name} ajouté`);
+    }, apply ? `${name} enregistré et placé sur le planning` : id ? (isAdm(old) !== isAdm(data) ? `${name} est maintenant ${isAdm(data) ? 'admin' : 'chatteur'}` : isAdm(data) ? 'Fiche modifiée' : 'Chatteur modifié') : `${name} ajouté`);
     if (ok) closeModal();
   };
   if (id) $('[data-del]', m).onclick = () => confirmBox(`Supprimer ${c.name} ?`, 'Ses ventes passées restent dans l\'historique. Pour ne plus le proposer sans rien perdre, décoche plutôt « Actif ».', 'Supprimer', () => guard(async () => { await chatterPurge(id); await db.doc('chatters/' + id).delete(); }, 'Chatteur supprimé'));
@@ -6473,7 +6493,7 @@ async function fillHabit() {
   const ok = await guard(async () => {
     for (const d of days) {
       const wd = (parse(d).getDay() + 6) % 7; const patch = {}; const p = planOf(d);
-      activeChatters().forEach(c => { const h = c.shift; if (!habSlots(h).length || !(h.days || []).includes(wd) || isOff(c.id, d)) return; habSlots(h).forEach(k => { if (p.some(s => s.chatterId === c.id && s.slot === k)) return; patch[uid()] = { slot: k, chatterId: c.id, accts: h.accts || [] }; n++; }); });
+      onTeam().forEach(c => { const h = c.shift; if (!habSlots(h).length || !(h.days || []).includes(wd) || isOff(c.id, d)) return; habSlots(h).forEach(k => { if (p.some(s => s.chatterId === c.id && s.slot === k)) return; patch[uid()] = { slot: k, chatterId: c.id, accts: h.accts || [] }; n++; }); });
       if (Object.keys(patch).length) await writeMap('plan', d, 'shifts', patch);
     }
   });
@@ -6752,7 +6772,7 @@ const plStTxt = st => st && st !== 'present' && STATUS[st] ? ` (${STATUS[st][0].
 // shifts habituels des chatteurs actifs : pour chaque jour de semaine (0 = lundi), les couples « créneau|compte » attendus
 function plHabits() {
   const keys = new Set(accounts().map(a => a.key)); const out = Array.from({ length: 7 }, () => new Set());
-  activeChatters().forEach(c => { const h = c.shift; habSlots(h).forEach(sl => (h.days || []).forEach(wd => { if (out[wd]) (h.accts || []).forEach(k => { if (keys.has(k)) out[wd].add(sl + '|' + k); }); })); });
+  onTeam().forEach(c => { const h = c.shift; habSlots(h).forEach(sl => (h.days || []).forEach(wd => { if (out[wd]) (h.accts || []).forEach(k => { if (keys.has(k)) out[wd].add(sl + '|' + k); }); })); });
   return out;
 }
 
@@ -6812,7 +6832,7 @@ function planWeek() {
 // carte d'une semaine vide : on pousse vers les deux actions qui la remplissent
 function plEmptyWeek(W) {
   const past = W.days[6] < today();
-  const nHab = activeChatters().filter(c => habSlots(c.shift).length && (c.shift.days || []).length && (c.shift.accts || []).length).length;
+  const nHab = onTeam().filter(c => habSlots(c.shift).length && (c.shift.days || []).length && (c.shift.accts || []).length).length;
   const prevHas = W.days.some(d => planOf(addDays(d, -7)).length);
   const txt = nHab ? `${nHab} chatteur${plS(nHab)} ${nHab > 1 ? 'ont' : 'a'} un shift habituel. Remplis la semaine en un clic, puis ajuste case par case.` : 'Aucun chatteur n\'a de shift habituel : clique sur une ligne de la grille pour planifier.';
   return `<div class="card pl-emptyc"><span class="pl-emptyi">${IC.calendar}</span><div class="pl-emptyt"><h3>${past ? 'Rien n\'a été planifié cette semaine' : 'Cette semaine est encore vide'}</h3><p>${txt}</p></div>
@@ -6920,7 +6940,7 @@ function plByChat(W) {
   const { days, okA, plans } = W; const td = today(); const filt = W.f || W.fp;
   const inWeek = id => days.some(d => plans[d].some(s => s.chatterId === id && (s.accts || []).some(okA)));
   const rows = sortedBy(S.chatters).filter(c => {
-    if (c.active === false) return inWeek(c.id);
+    if (c.active === false || isAdm(c)) return inWeek(c.id);
     if (!filt) return true;
     return inWeek(c.id) || (c.shift?.accts || []).some(okA);
   }).map(c => ({ c, g: c.active === false ? 99 : slotIdx(habSlot(c)) }));
@@ -6980,9 +7000,9 @@ function slotModal(date, slot, acct, cid) {
   const dayPlan = planOf(date);
   const optTxt = c => { const o = dayPlan.filter(s => s.chatterId === c.id && s.slot !== slot); return c.name + (isOff(c.id, date) ? ' · day off' : '') + (o.length ? ' · déjà ' + o.map(s => slotL(s.slot)).join(', ') : ''); };
   const opts = sel => {
-    const act = activeChatters();
+    const act = onTeam();
     const groups = [...SLOTS.map(s => [s.k, s.l]), ['', 'Sans shift habituel']];
-    const g = groups.map(([k, l]) => { const cs = act.filter(c => habSlot(c) === k); return cs.length ? `<optgroup label="${esc(l)}">${cs.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(optTxt(c))}</option>`).join('')}</optgroup>` : ''; }).join('');
+    const g = groups.map(([k, l]) => { const cs = act.filter(c => !isAdm(c) && habSlot(c) === k); return cs.length ? `<optgroup label="${esc(l)}">${cs.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(optTxt(c))}</option>`).join('')}</optgroup>` : ''; }).join('') + admOpts(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(optTxt(c))}</option>`);
     const extra = sel && !act.some(c => c.id === sel) ? `<option value="${sel}" selected>${esc(cName(sel))} (inactif)</option>` : '';
     return `<option value="">Choisir un chatteur…</option>${extra}${g}`;
   };
@@ -7092,7 +7112,7 @@ function planOffs() {
     <div class="pl-side">
       <div class="card pl-offform"><h2>Poser un day off</h2><p class="hint" style="margin-bottom:12px">Le chatteur apparaîtra en rouge, barré, sur le planning de ce jour.</p>
         <form id="offForm" class="frow" autocomplete="off">
-          <label class="f full">Chatteur<select name="c" id="offC"><option value="">Choisir…</option>${activeChatters().map(c => `<option value="${c.id}">${esc(c.name)} (${offsCount(c.id, ms)}/${q})</option>`).join('')}</select></label>
+          <label class="f full">Chatteur<select name="c" id="offC"><option value="">Choisir…</option>${activeChatters().map(c => `<option value="${c.id}">${esc(c.name)} (${offsCount(c.id, ms)}/${q})</option>`).join('')}${admOpts(c => `<option value="${c.id}">${esc(c.name)}</option>`)}</select></label>
           <label class="f">Date<input type="date" name="d" id="offD" value="${defDate}"></label>
           <label class="f">Note<input type="text" name="n" id="offN" placeholder="Optionnel"></label>
           <label class="check full"><input type="checkbox" name="rm" id="offRm" checked> Retirer ses shifts du planning ce jour-là</label>
@@ -7591,7 +7611,7 @@ function tplEditor(cid, slot, acct, day = TPL) {
     const txt = c => { const on = mine(c.id).map(s => slotL(s.slot)); return c.name + (on.length ? ' · déjà ' + on.join(' + ') : '') + (dem && isOff(c.id, D) ? ' · day off' : ''); };
     const free = act.filter(c => !mine(c.id).length), oth = act.filter(c => !free.includes(c));
     const opt = c => `<option value="${c.id}" ${c.id === E.cid ? 'selected' : ''}>${esc(txt(c))}</option>`;
-    return `<option value="">Choisir un chatteur…</option>${free.length ? `<optgroup label="${dem ? demT('Pas encore demain') : 'Pas encore dans le planning'}">${free.map(opt).join('')}</optgroup>` : ''}${oth.length ? `<optgroup label="${dem ? demT('Déjà demain') : 'Déjà dans le planning'}">${oth.map(opt).join('')}</optgroup>` : ''}`;
+    return `<option value="">Choisir un chatteur…</option>${free.length ? `<optgroup label="${dem ? demT('Pas encore demain') : 'Pas encore dans le planning'}">${free.map(opt).join('')}</optgroup>` : ''}${oth.length ? `<optgroup label="${dem ? demT('Déjà demain') : 'Déjà dans le planning'}">${oth.map(opt).join('')}</optgroup>` : ''}${admOpts(opt)}`;
   };
   const draw = () => {
     const c = S.chatters[E.cid];
@@ -7795,7 +7815,7 @@ function plSimple() {
   const chat = new Set(Object.values(plans).flat().map(s => s.chatterId));
   let holes = 0; days.forEach(d => SLOTS.forEach(sl => { holes += pvGaps(W, d, sl.k).length; }));
   const offs = days.flatMap(d => offsOn(d)).filter(o => S.chatters[o.chatterId]);
-  const nHab = activeChatters().some(c => habSlots(c.shift).length && (c.shift.days || []).length && (c.shift.accts || []).length);
+  const nHab = onTeam().some(c => habSlots(c.shift).length && (c.shift.days || []).length && (c.shift.accts || []).length);
   let h = `<div class="card ps-bar"><div class="ps-stats">${pvStat(chat.size, ` chatteur${plS(chat.size)}`, 'var(--fg)')}${empty ? '' : pvStat(holes, ' à couvrir', holes ? 'var(--warn)' : 'var(--good)')}${pvStat(offs.length, ' day off', 'var(--bad)')}</div>
     <div class="ps-acts">${empty ? '' : `<button class="btn primary" type="button" data-act="psCopy">Copier cette semaine vers…</button>`}<button class="btn" type="button" data-act="copyweek">Reprendre la semaine d'avant</button>${nHab && !empty ? `<button class="btn" type="button" data-act="fillhabit">Shifts habituels</button>` : ''}${empty ? '' : `<button class="btn ghost pl-danger" type="button" data-act="clearweek">Vider</button>`}</div></div>`;
   if (empty) h += plEmptyWeek(W);
@@ -7865,7 +7885,7 @@ function pvEditor(cid, day, slot, acct) {
     const txt = c => { const on = mineOn(c.id, day).map(s => slotL(s.slot)); return c.name + (isOff(c.id, day) ? ' · day off' : on.length ? ' · déjà ' + on.join(' + ') : ''); };
     const hab = slot ? act.filter(c => habSlots(c.shift).includes(slot)) : [], oth = act.filter(c => !hab.includes(c));
     const opt = c => `<option value="${c.id}" ${c.id === E.cid ? 'selected' : ''} ${isOff(c.id, day) ? 'disabled' : ''}>${esc(txt(c))}</option>`;
-    return `<option value="">Choisir un chatteur…</option>${hab.length ? `<optgroup label="Habituellement ${esc(slotL(slot).toLowerCase())}">${hab.map(opt).join('')}</optgroup><optgroup label="Autres">${oth.map(opt).join('')}</optgroup>` : oth.map(opt).join('')}`;
+    return `<option value="">Choisir un chatteur…</option>${hab.length ? `<optgroup label="Habituellement ${esc(slotL(slot).toLowerCase())}">${hab.map(opt).join('')}</optgroup><optgroup label="Autres">${oth.map(opt).join('')}</optgroup>` : oth.map(opt).join('')}${admOpts(opt)}`;
   };
   const draw = () => {
     const c = S.chatters[E.cid];
@@ -8668,7 +8688,7 @@ function payPrimeSection(k, prs, rows, rate, sel) {
   const head = secHead('Primes du mois', `Primes du barème (${min} jours travaillés minimum) et primes données sur Discord (🛠️ Admin › 💸 Primes). Elles se paient en fin de mois : toutes celles ${esc(dmo)} sont dans la paie du ${esc(dLong(halfPayday(end)))}.${liveTxt}`, pills);
   // pas encore assez de jours : pas dans la paie, juste pour info (barré : il ne peut plus les avoir ce mois-ci)
   const short = k === end && d?.rows && !d.writtenAt && !Object.values(S.primes || {}).some(p => p.auto && String(p.date || p.month || '').slice(0, 7) === m)
-    ? Object.entries(d.rows).filter(([cid, r]) => !r.elig && num(r.total) > 0 && (!sel || rows.some(x => x.id === cid))).sort(([, a], [, b]) => num(b.total) - num(a.total)) : [];
+    ? Object.entries(d.rows).filter(([cid, r]) => !r.elig && !isAdm(S.chatters[cid]) && num(r.total) > 0 && (!sel || rows.some(x => x.id === cid))).sort(([, a], [, b]) => num(b.total) - num(a.total)) : [];
   const note = short.length ? `<div class="pay-pnote"><span>🗓️ Pas comptées, moins de ${min} jours travaillés :</span>${short.map(([cid, r]) => `<span class="pay-pf" title="${r.reach ? 'Encore possible d’ici la fin du mois' : 'Plus possible ce mois-ci'}">${esc(S.chatters[cid] ? cName(cid) : r.name || '?')} <b>${num(r.days)} / ${min} j</b> ${r.reach ? `+${esc(penE(num(r.total)))}` : `<s>+${esc(penE(num(r.total)))}</s>`}</span>`).join('')}</div>` : '';
   if (!prs.length) return `<section class="card mt pay-pen">${head}<div class="pay-none">${k === end ? 'Aucune prime ce mois-ci pour l’instant.' : 'Pas de prime dans cette paie : elles sont toutes dans celle de fin de mois.'}</div>${note}</section>`;
   const payIds = new Set(rows.map(r => r.id)), outIds = new Set(rows.filter(r => !r.adjIn).map(r => r.id));
@@ -9386,12 +9406,12 @@ HOOK.act.hmFind = el => {
   const plan = dayPlan(d), row = planOf(d).find(s => s.chatterId === c && s.slot === slot), i = SL_ORD.indexOf(slot);
   const near = { p: i ? [d, SL_ORD[i - 1]] : [addDays(d, -1), 'soir'], n: i < 3 ? [d, SL_ORD[i + 1]] : [addDays(d, 1), 'nuit'] };
   const on = (cid, [dd, k]) => dayPlan(dd).some(s => s.chatterId === cid && s.slot === k), B = svStats(today().slice(0, 7)).by;
-  const cand = activeChatters().filter(x => x.id !== c && !isOff(x.id, d) && !plan.some(s => s.chatterId === x.id && s.slot === slot)).map(x => {
+  const cand = onTeam().filter(x => x.id !== c && !isOff(x.id, d) && !plan.some(s => s.chatterId === x.id && s.slot === slot)).map(x => {
     const mine = new Set((x.shift?.accts || []).map(k => splitAcct(k).modelId)), knows = [...mids].some(m => mine.has(m)), pr = on(x.id, near.p), nn = on(x.id, near.n), dbl = plan.filter(s => s.chatterId === x.id).length, per = B[x.id]?.per || 0;
-    return { x, knows, pr, nn, dbl, per, sc: (knows ? 1e4 : 0) + (pr && nn ? -2e4 : 0) + (dbl > 1 ? -3e4 : 0) + (dbl ? 0 : 2e3) + per };
+    return { x, knows, pr, nn, dbl, per, sc: (isAdm(x) ? -1e6 : 0) + (knows ? 1e4 : 0) + (pr && nn ? -2e4 : 0) + (dbl > 1 ? -3e4 : 0) + (dbl ? 0 : 2e3) + per };
   }).sort((a, b) => b.sc - a.sc);
   const o = modal(`<div class="modal-h"><div><h2>${c ? `Remplacer ${esc(cName(c))}` : 'Trouver quelqu\'un'}</h2><p class="hint">${esc(cap(d === today() ? "aujourd'hui" : dLong(d)))}, ${esc(slotL(slot).toLowerCase())} ${esc(SLOTS.find(s => s.k === slot).h)}, ${esc(accts.map(acctText).join(' et '))}</p></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
-    <div class="fd-l">${cand.map(k => `<button type="button" class="fd-r" data-pick="${k.x.id}"><span class="av" style="background:${chatterColor(k.x.id)}">${esc(initials(k.x.name))}</span><span class="fd-n"><b>${esc(k.x.name)}</b><small>${[k.knows ? `connaît ${esc([...mids].map(mName).join(', '))}` : `sur ${esc([...new Set((k.x.shift?.accts || []).map(a => mName(splitAcct(a).modelId)))].join(', ') || 'aucun modèle')}`, k.pr && k.nn ? 'travaille juste avant et juste après' : k.pr ? 'enchaîne après son shift' : k.nn ? 'enchaîne avec le suivant' : k.dbl ? 'travaille déjà ce jour-là' : 'libre ce jour-là'].join(' · ')}</small></span><span class="fd-v">${k.per ? `<b class="tn">${fmt0(k.per, 'EUR')}</b><small>par shift</small>` : ''}</span></button>`).join('') || '<p class="hm-no">Tout le monde est déjà pris ou en day off.</p>'}</div>
+    <div class="fd-l">${cand.map(k => `<button type="button" class="fd-r" data-pick="${k.x.id}"><span class="av" style="background:${chatterColor(k.x.id)}">${esc(initials(k.x.name))}</span><span class="fd-n"><b>${esc(k.x.name)}</b><small>${[isAdm(k.x) ? 'admin' : k.knows ? `connaît ${esc([...mids].map(mName).join(', '))}` : `sur ${esc([...new Set((k.x.shift?.accts || []).map(a => mName(splitAcct(a).modelId)))].join(', ') || 'aucun modèle')}`, k.pr && k.nn ? 'travaille juste avant et juste après' : k.pr ? 'enchaîne après son shift' : k.nn ? 'enchaîne avec le suivant' : k.dbl ? 'travaille déjà ce jour-là' : 'libre ce jour-là'].join(' · ')}</small></span><span class="fd-v">${k.per ? `<b class="tn">${fmt0(k.per, 'EUR')}</b><small>par shift</small>` : ''}</span></button>`).join('') || '<p class="hm-no">Tout le monde est déjà pris ou en day off.</p>'}</div>
     <p class="hint">Seul ce jour change, le planning de base ne bouge pas.${d === shiftNow().d && slot === shiftNow().k ? ' Le bot l\'annonce sur Discord, dans le salon des box.' : ''}</p>`, 'sm fd-modal');
   o.addEventListener('click', async e => {
     const b = e.target.closest('[data-pick]'); if (!b) return; const id = b.dataset.pick, nid = uid(), bx = {};
@@ -9415,7 +9435,7 @@ function cfOpen(cid) {
   const o = modal('', 'cf-modal'), box = $('.modal', o), V = { m: today().slice(0, 7), txt: '' }; o.classList.add('cf-ov');
   const draw = () => {
     const c = S.chatters[cid], td = today(), nm = esc(cName(cid)), st = svStats(V.m), x = st.by[cid] || {}, a = x.att || {}, e = svEff(cid, st.by), ns = shiftNow(), money = canSee('dash') || canSee('sales');
-    const here = dayPlan(ns.d).find(s => s.chatterId === cid && s.slot === ns.k), live = here ? liveState(here, ns) : null, wal = S.canWallets === false ? '' : walOf(cid);
+    const here = dayPlan(ns.d).find(s => s.chatterId === cid && s.slot === ns.k), live = here ? liveState(here, ns) : null, wal = S.canWallets === false ? '' : walOf(cid), adm = isAdm(c);
     // 30 derniers jours, CA net
     const ds = daysIn(addDays(td, -29), td), by = {}; entries(ds[0], td).forEach(q => { if (q.chatterId === cid) by[q.date] = (by[q.date] || 0) + calc(q).netU; });
     const vals = ds.map(d => by[d] || 0), max = Math.max(1, ...vals), on = vals.filter(Boolean), avg = on.length ? on.reduce((p, q) => p + q, 0) / on.length : 0;
@@ -9428,15 +9448,15 @@ function cfOpen(cid) {
     const li = (ic, l, d, v, k) => `<li><span class="cf-e" aria-hidden="true">${ic}</span><span class="cf-ln">${l}<small>${d}</small></span><b class="tn ${k}">${v}</b></li>`;
     box.innerHTML = `<header class="cf-h"><span class="av" style="background:${chatterColor(cid)}">${esc(initials(cName(cid)))}</span><div class="cf-t"><h2>${nm}</h2><p>${esc(svHab(cid))}</p></div><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></header>
       <div class="cf-b">
-      <div class="cf-tags">${live ? `<span class="cf-lv" style="--c:var(--${live.c})"><i></i>${esc(live.t)}${live.s ? ', ' + esc(live.s) : ''}</span>` : ''}${canSee('suivi') && e.k ? svPill(e.k) : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</div>
-      <div class="cf-acts">${canSee('off') && S.canWrite ? `<button type="button" data-cx="off">${ICONS.off}<span>Day off</span></button>` : ''}${canSee('team') ? `<button type="button" data-cx="edit">${ICONS.edit}<span>Modifier</span></button>` : ''}${wal ? `<button type="button" data-act="copywal" data-id="${cid}" data-cx="wal">${ICONS.copy}<span>Wallet</span></button>` : ''}${canSee('suivi') ? `<button type="button" data-cx="suivi">${ICONS.suivi}<span>Statut</span></button>` : ''}</div>
-      ${money ? `<section><h3>30 derniers jours<small>CA net par jour, moyenne ${fmt0(avg, 'EUR')}</small></h3><div class="cf-ch" role="img" aria-label="CA net de ${nm} sur 30 jours">${vals.map((v, i) => `<span title="${esc(dShort(ds[i]))} · ${v ? esc(fmt0(v, 'EUR')) : isOff(cid, ds[i]) ? 'day off' : 'aucune vente'}" class="${ds[i] === td ? 'td' : ''}"><i style="height:${(v / max * 100).toFixed(1)}%"></i></span>`).join('')}${avg ? `<u style="bottom:${(avg / max * 100).toFixed(1)}%"></u>` : ''}</div><div class="cf-cx"><span>${esc(dShort(ds[0]))}</span><span class="cf-rd"></span><span>aujourd'hui</span></div></section>` : ''}
-      <section><div class="cf-mh"><h3>${esc(cap(mLabel(ms)))}</h3><span><button type="button" class="navstep" data-cx="prev" aria-label="Mois précédent">‹</button><button type="button" class="navstep" data-cx="next" aria-label="Mois suivant" ${V.m >= td.slice(0, 7) ? 'disabled' : ''}>›</button></span></div>
+      <div class="cf-tags">${live ? `<span class="cf-lv" style="--c:var(--${live.c})"><i></i>${esc(live.t)}${live.s ? ', ' + esc(live.s) : ''}</span>` : ''}${canSee('suivi') && e.k ? svPill(e.k) : ''}${adm && svHab(cid) !== 'Admin' ? '<span class="pill adm">Admin</span>' : ''}${c.active === false ? '<span class="pill mute">Inactif</span>' : ''}</div>
+      <div class="cf-acts">${canSee('off') && S.canWrite && !adm ? `<button type="button" data-cx="off">${ICONS.off}<span>Day off</span></button>` : ''}${canSee('team') ? `<button type="button" data-cx="edit">${ICONS.edit}<span>Modifier</span></button>` : ''}${wal ? `<button type="button" data-act="copywal" data-id="${cid}" data-cx="wal">${ICONS.copy}<span>Wallet</span></button>` : ''}${canSee('suivi') && !adm ? `<button type="button" data-cx="suivi">${ICONS.suivi}<span>Statut</span></button>` : ''}</div>${adm ? '<p class="cf-adm">Pas compté comme chatteur : ni dans le suivi, ni dans les day off. Ses chiffres apparaissent ici quand il prend un shift.</p>' : ''}
+      ${money && (!adm || on.length) ? `<section><h3>30 derniers jours<small>CA net par jour, moyenne ${fmt0(avg, 'EUR')}</small></h3><div class="cf-ch" role="img" aria-label="CA net de ${nm} sur 30 jours">${vals.map((v, i) => `<span title="${esc(dShort(ds[i]))} · ${v ? esc(fmt0(v, 'EUR')) : isOff(cid, ds[i]) ? 'day off' : 'aucune vente'}" class="${ds[i] === td ? 'td' : ''}"><i style="height:${(v / max * 100).toFixed(1)}%"></i></span>`).join('')}${avg ? `<u style="bottom:${(avg / max * 100).toFixed(1)}%"></u>` : ''}</div><div class="cf-cx"><span>${esc(dShort(ds[0]))}</span><span class="cf-rd"></span><span>aujourd'hui</span></div></section>` : ''}
+      ${adm && !a.n && !x.net && V.m === td.slice(0, 7) ? '' : `<section><div class="cf-mh"><h3>${esc(cap(mLabel(ms)))}</h3><span><button type="button" class="navstep" data-cx="prev" aria-label="Mois précédent">‹</button><button type="button" class="navstep" data-cx="next" aria-label="Mois suivant" ${V.m >= td.slice(0, 7) ? 'disabled' : ''}>›</button></span></div>
         <div class="cf-kg">${money ? kc('CA net', x.net ? fmt0(x.net, 'EUR') : '–', x.net && x.prev ? dlt(x.net, x.prev) : '') + kc('Par shift', x.per != null ? fmt0(x.per, 'EUR') : '–', x.rank ? `${svOrd(x.rank)} sur ${st.n}` : '') : ''}${kc('Présence', a.n ? Math.round(a.rate) + ' %' : '–', att || (a.n ? `${a.n} shifts` : ''))}${pay && V.m === td.slice(0, 7) ? kc('Paie en cours', fmtC(pay.total, 'USD', 0), esc('depuis le ' + dShort(halfRange(halfKey(td))[0]))) : ''}${x.wy ? kc('PPV payés', x.wy.rate != null ? pct(x.wy.rate) : '–', 'Telegram') + kc('Réponse', x.wy.rt != null ? wyDur(x.wy.rt) : '–', 'temps médian') : ''}</div>
         <div class="cf-cal" style="--o:${plWd(ms)}">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(q => `<em>${q}</em>`).join('')}${cells}</div>
-        <p class="cf-lg"><span class="present">Présent</span><span class="retard">Retard</span><span class="coupure">Coupure</span><span class="absent">Absent</span><span class="off">Day off</span></p></section>
+        <p class="cf-lg"><span class="present">Présent</span><span class="retard">Retard</span><span class="coupure">Coupure</span><span class="absent">Absent</span><span class="off">Day off</span></p></section>`}
       ${pens.length || prs.length ? `<section><h3>Primes et pénalités</h3><ul class="cf-l">${prs.map(p => li('🎁', esc(p.reason || 'Prime'), esc(p.live ? 'en cours, versée en fin de mois' : dShort(p.date)), '+' + esc(pAmt(p)), 'good')).join('')}${pens.slice(0, V.all ? 99 : 5).map(p => li(p.e || '⚠️', esc(p.label || p.fault || 'Pénalité'), esc(dShort(p.date)), num(p.amount) ? '−' + esc(pAmt(p)) : 'avert.', num(p.amount) ? 'bad' : 'muted')).join('')}</ul>${pens.length > 5 && !V.all ? `<button type="button" class="hm-more" data-cx="all">Voir les ${pens.length - 5} autres</button>` : ''}</section>` : ''}
-      ${canSee('suivi') ? `<section><h3>Remarques</h3><form class="cf-nf"><textarea id="cfTxt" rows="2" placeholder="Ajouter une remarque" aria-label="Nouvelle remarque">${esc(V.txt)}</textarea><button class="btn sm primary" type="submit" ${S.canWrite ? '' : 'disabled'}>Ajouter</button></form>${last.map(z => `<blockquote>${esc(z.text)}<small>${esc(svWhen(z.at))}${z.by ? ' · ' + svBy(z.by) : ''}</small></blockquote>`).join('')}</section>` : ''}</div>`;
+      ${canSee('suivi') && !adm ? `<section><h3>Remarques</h3><form class="cf-nf"><textarea id="cfTxt" rows="2" placeholder="Ajouter une remarque" aria-label="Nouvelle remarque">${esc(V.txt)}</textarea><button class="btn sm primary" type="submit" ${S.canWrite ? '' : 'disabled'}>Ajouter</button></form>${last.map(z => `<blockquote>${esc(z.text)}<small>${esc(svWhen(z.at))}${z.by ? ' · ' + svBy(z.by) : ''}</small></blockquote>`).join('')}</section>` : ''}</div>`;
   };
   draw();
   box.addEventListener('input', e => { if (e.target.id === 'cfTxt') V.txt = e.target.value; });
@@ -9478,13 +9498,13 @@ function ckItems(q) {
     canSee('dash') && w && { ic: ICONS.dash, c: MOB_COL.dash, l: 'Changer l\'objectif du mois', go: () => HOOK.act.hmGoal() },
     { ic: themeNow() === 'dark' ? MOBI.sun : MOBI.moon, c: 'var(--muted)', l: themeNow() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre', go: () => { const t = themeNow() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('kl_theme', t); } catch (x) {} render(); } },
   ].filter(Boolean).map(x => ({ g: 'Actions', ...x }));
-  const cs = sortedBy(S.chatters), it = c => ({ g: 'Chatteurs', av: c.id, l: cName(c.id), s: svHab(c.id), go: () => cfOpen(c.id) });
+  const cs = sortedBy(S.chatters), it = c => ({ g: isAdm(c) ? 'Admins' : 'Chatteurs', av: c.id, l: cName(c.id), s: svHab(c.id), go: () => cfOpen(c.id) });
   if (!Q) { const on = new Set(dayPlan(shiftNow().d).filter(s => s.slot === shiftNow().k).map(s => s.chatterId)); return [...cs.filter(c => on.has(c.id)).map(c => ({ ...it(c), g: 'En shift' })), ...acts, ...pages]; }
   // phrase : un mot = un chatteur, un mot = un jour, « off » ou « conge »
-  const day = ws.map(ckDay).find(Boolean), off = ws.some(x => /^(off|dayoff|conge|repos)$/.test(x)), rest = ws.filter(x => !ckDay(x) && !/^(off|dayoff|day|conge|repos|le|a|pour|poser|un)$/.test(x)), nm = rest.length ? cs.filter(c => c.active !== false && rest.every(r => n(c.name).includes(n(r)))) : [];
+  const day = ws.map(ckDay).find(Boolean), off = ws.some(x => /^(off|dayoff|conge|repos)$/.test(x)), rest = ws.filter(x => !ckDay(x) && !/^(off|dayoff|day|conge|repos|le|a|pour|poser|un)$/.test(x)), nm = rest.length ? cs.filter(c => c.active !== false && !isAdm(c) && rest.every(r => n(c.name).includes(n(r)))) : [];
   if ((off || day) && nm.length && canSee('off') && w) nm.slice(0, 3).forEach(c => { const d = day || addDays(today(), 1), al = isOff(c.id, d), cf = offConflicts(c.id, d); out.push({ g: 'Action', ic: ICONS.off, c: MOB_COL.off, l: `${al ? 'Déjà en day off' : 'Poser un day off'} : ${cName(c.id)}, ${fd(d, { weekday: 'long', day: 'numeric', month: 'long' })}`, s: al ? '' : cf.length ? `${cf.map(z => cName(z.chatterId)).join(', ')} est déjà off sur ce shift` : `${offsCount(c.id, d)}/${num(S.settings.dayOffQuota) || 3} ce mois-là`, go: () => goOff(c.id, d) }); });
   const hit = s => { const z = n(s); return z.startsWith(Q) ? 2 : z.split(' ').some(p => p.startsWith(Q)) || z.includes(Q) ? 1 : 0; };
-  const ch = (nm.length ? nm : cs.filter(c => hit(c.name))).sort((a, b) => hit(b.name) - hit(a.name) || (a.active === false) - (b.active === false)).slice(0, 6).map(it);
+  const ch = (nm.length ? nm : cs.filter(c => hit(c.name))).sort((a, b) => hit(b.name) - hit(a.name) || isAdm(a) - isAdm(b) || (a.active === false) - (b.active === false)).slice(0, 6).sort((a, b) => isAdm(a) - isAdm(b)).map(it);
   const mo = sortedBy(S.models).filter(m => hit(m.name) && canSee('dash')).map(m => ({ g: 'Modèles', ic: ICONS.dash, c: modelColor(m.id), l: `${m.name} : ses chiffres`, s: 'Tableau de bord filtré', go: () => { S.dash.models = [m.id]; lsSet('kl_dmodels', [m.id]); mobGo('dash'); } }));
   return [...out, ...ch, ...mo, ...acts.filter(x => hit(x.l)), ...pages.filter(x => hit(x.l))];
 }
@@ -9873,7 +9893,7 @@ function svCard(c, B) {
 }
 const viewSuivi87 = viewSuivi;
 viewSuivi = function () {
-  viewSuivi87(); const V = svState(), v = $('#view'), all = sortedBy(S.chatters); if (!all.length) return;
+  viewSuivi87(); const V = svState(), v = $('#view'), all = sortedBy(S.chatters).filter(c => !isAdm(c)); if (!all.length) return;
   const act = all.filter(c => c.active !== false), st = svStats(V.m), B = st.by, sc = act.map(c => B[c.id]?.auto?.score).filter(x => x != null), avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null, by = groupBy(act, c => svEff(c.id, B).k), mode = svView();
   const pv = addMonths(V.m + '-01', -1).slice(0, 7), Q = svStats(pv).by, ps = act.map(c => Q[c.id]?.auto?.score).filter(x => x != null), pa = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null, up = act.map(c => ({ c, d: (B[c.id]?.auto?.score ?? NaN) - (Q[c.id]?.auto?.score ?? NaN) })).filter(x => x.d === x.d).sort((a, b) => b.d - a.d), best = up[0], worst = up[up.length - 1];
   const k = (l, x, cls) => `<button type="button" class="hb-k ${cls}" data-cf="${x.c.id}"><span>${l}</span><b>${esc(x.c.name)}</b><small>${x.d > 0 ? '+' : '−'}${Math.abs(x.d)} points</small></button>`;
