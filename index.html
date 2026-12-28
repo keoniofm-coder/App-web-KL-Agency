@@ -4106,6 +4106,30 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 }
 /* entre 861 et 900 px, le menu est caché mais sa colonne restait : la page tenait dans 236 px */
 @media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr) } }
+
+/* ================= v89 : salons privés, screens de paie ================= */
+.sal { margin-bottom: 16px } .sal .card-head { flex-wrap: wrap; gap: 12px } .sal-all svg { width: 16px; height: 16px }
+.sal-lt { display: flex; align-items: center; gap: 13px; padding: 13px 15px; border-radius: 17px; background: color-mix(in srgb, var(--fg) 4.5%, transparent); margin: 2px 0 16px } .sal-lt > span:nth-child(2) { flex: 1; min-width: 0 } .sal-lt b { display: block; font-size: 14.5px; font-weight: 600 } .sal-lt small { display: block; font-size: 13px; color: var(--muted); line-height: 1.45 }
+.sal-li { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--tint); color: var(--sec) } .sal-li svg { width: 19px; height: 19px }
+.sal-sw { all: unset; box-sizing: border-box; cursor: pointer; width: 44px; height: 26px; border-radius: 26px; flex: none; background: color-mix(in srgb, var(--fg) 20%, transparent); transition: background .18s; position: relative } .sal-sw i { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .18s var(--ease); box-shadow: 0 1px 3px rgba(0, 0, 0, .3) } .sal-sw[aria-checked="true"] { background: var(--good) } .sal-sw[aria-checked="true"] i { transform: translateX(18px) } .sal-sw:focus-visible { outline: 2px solid var(--sec); outline-offset: 2px } .sal-sw:disabled { opacity: .5; cursor: default }
+.sal-w { color: var(--fg); background: var(--warn-soft) } .sal-w svg { color: var(--warn) }
+.sal-tbl th:first-child { width: 34% } .sal-tbl .tm-n { cursor: pointer } .sal-tbl .dc-sel select { min-width: 210px } .sal-go { font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px } .sal-go:hover { color: var(--fg) }
+/* screen collé dans « Payer un par un » */
+.pr-s { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 13px; padding: 13px 15px; border-radius: 17px; margin-bottom: 9px } .pr-s > span:nth-child(2) { flex: 1; min-width: 0 } .pr-s b { display: block; font-size: 14.5px; font-weight: 600 } .pr-s small { display: block; font-size: 13px; color: var(--muted); line-height: 1.4 }
+.pr-si { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--sec) 16%, transparent); color: var(--sec) } .pr-si svg { width: 20px; height: 20px }
+.pr-s.add { cursor: pointer; border: 1.5px dashed color-mix(in srgb, var(--fg) 22%, transparent); padding: 12px 14px; transition: border-color .16s, background .16s } .pr-s.add:hover, .pr-b.drag .pr-s.add { border-color: var(--sec); background: color-mix(in srgb, var(--sec) 7%, transparent) } .pr-s.add:focus-visible { outline: 2px solid var(--sec); outline-offset: 2px }
+.pr-s kbd { font: 600 12px var(--f-body); padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--muted); white-space: nowrap }
+.pr-s.none { background: var(--warn-soft); flex-wrap: wrap } .pr-s.none .pr-si { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn) } .pr-sl { flex: 1 0 100%; display: flex; gap: 8px; flex-wrap: wrap } .pr-sl select { flex: 1; min-width: 150px; padding: 7px 9px; font-size: 13.5px }
+.pr-s.has { background: color-mix(in srgb, var(--sec) 10%, transparent); align-items: center } .pr-s.has label { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); display: grid; gap: 4px } .pr-s.has input { width: 100%; box-sizing: border-box; font-size: 14px; padding: 8px 10px }
+.pr-th { all: unset; cursor: pointer; width: 62px; height: 62px; border-radius: 12px; overflow: hidden; flex: none; background: #fff; box-shadow: 0 0 0 1px var(--line) } .pr-th img { width: 100%; height: 100%; object-fit: cover; display: block } .pr-th:focus-visible { outline: 2px solid var(--sec) }
+.pr-q { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -8px 0 14px; font-size: 13px; color: var(--muted) } .pr-q span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap } .pr-q b { font-weight: 600; color: var(--fg) } .pr-q svg { width: 14px; height: 14px; color: var(--good) } .pr-q i { width: 8px; height: 8px; border-radius: 50%; background: var(--sec); animation: prq 1s infinite alternate } @keyframes prq { to { opacity: .25 } } .pr-q .w i { background: var(--warn) } .pr-q .ko i { background: var(--bad); animation: none } .pr-q .ko { color: var(--bad) } .pr-q small { color: var(--muted) } .pr-q button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: var(--fg); font-weight: 600 }
+@media (prefers-reduced-motion: reduce) { .pr-q i { animation: none } .sal-sw, .sal-sw i { transition: none } }
+.v-pay .pay-sc { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; flex: none; color: var(--muted); position: relative } .v-pay .pay-sc svg { width: 16px; height: 16px } .v-pay a.pay-sc, .v-pay button.pay-sc { cursor: pointer } .v-pay a.pay-sc:hover, .v-pay button.pay-sc:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 9%, transparent) } .v-pay .pay-sc.ok { color: var(--good) } .v-pay .pay-sc.ko { color: var(--bad) } .v-pay .pay-sc.go { opacity: .55 } .v-pay .pay-sc:focus-visible { outline: 2px solid var(--sec); outline-offset: 1px } .v-pay .pay-sc::after { content: ''; position: absolute; inset: -8px -6px }
+.pr-s.none .pr-th { cursor: default }
+@media (max-width: 700px) { .sal-lt { flex-wrap: wrap } .sal-lt > span:nth-child(2) { flex: 1 1 calc(100% - 60px) } .sal-lt .btn { flex: 1; justify-content: center; min-height: 40px } .sal-all { width: 100%; justify-content: center; min-height: 46px } .sal-tbl .dc-sel select { min-width: 0; flex: 1 1 100%; min-height: 42px } .pr-s.has { position: relative; padding: 11px 12px; gap: 12px } .pr-s.has > .icon-btn { position: absolute; top: 2px; right: 4px } .pr-s.has label { gap: 7px } .pr-s.has input { font-size: 16px; padding: 8px 9px } }
+/* la liste de paie tient dans une fenêtre étroite (avant, elle dépassait à 820 et 1024 px) */
+@media (min-width: 761px) and (max-width: 1120px) { .v-pay .pay-tbl { --cols: 34px 38px minmax(128px, 1.35fr) minmax(108px, 1fr) 78px 150px 26px } .v-pay .pay-hd, .v-pay .pay-row, .v-pay .pay-ft { column-gap: 8px } .v-pay .pay-hd > span:nth-child(-n+2) { font-size: 9px; letter-spacing: 0 } }
+.pr-m .pr-l { margin-bottom: 14px }
 </style>
 </head>
 <body>
@@ -4414,6 +4438,8 @@ async function connect() {
   db.doc('config/access').onSnapshot(s => { S.access = s.exists ? s.data() : {}; schedule(); }, onErr);
   db.doc('config/discord').onSnapshot(s => { S.discord = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/discordPost').onSnapshot(s => { S.dpost = s.exists ? s.data() : null; schedule(); }, onErr);
+  db.doc('config/salons').onSnapshot(s => { S.salons = s.exists ? s.data() : null; schedule(); }, onErr);
+  db.doc('config/salonsState').onSnapshot(s => { S.salSt = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/vocal').onSnapshot(s => voApply(s.exists ? s.data() : null), onErr);
   db.doc('config/goals').onSnapshot(s => { S.goals = s.exists ? s.data() : null; schedule(); }, onErr);
   db.doc('config/planning').onSnapshot(s => { S.tpl = s.exists ? s.data() : null; S.loaded.tpl = true; schedule(); }, onErr);
@@ -6366,7 +6392,7 @@ function chatterModal(id) {
     }, apply ? `${name} enregistré et placé sur le planning` : id ? 'Chatteur modifié' : `${name} ajouté`);
     if (ok) closeModal();
   };
-  if (id) $('[data-del]', m).onclick = () => confirmBox(`Supprimer ${c.name} ?`, 'Ses ventes passées restent dans l\'historique. Pour ne plus le proposer sans rien perdre, décoche plutôt « Actif ».', 'Supprimer', () => guard(() => db.doc('chatters/' + id).delete(), 'Chatteur supprimé'));
+  if (id) $('[data-del]', m).onclick = () => confirmBox(`Supprimer ${c.name} ?`, 'Ses ventes passées restent dans l\'historique. Pour ne plus le proposer sans rien perdre, décoche plutôt « Actif ».', 'Supprimer', () => guard(async () => { await chatterPurge(id); await db.doc('chatters/' + id).delete(); }, 'Chatteur supprimé'));
 }
 // remplace les shifts du chatteur par son shift habituel (un ou deux créneaux), d'aujourd'hui à la fin de la semaine prochaine ;
 // un créneau qu'il garde garde sa ligne et ses box (sauf sur les modèles qu'il n'a plus)
@@ -6510,7 +6536,7 @@ function act(name, el, e) {
     case 'plfilter': S.pl.model = el.dataset.v; render(); break;
     case 'plplat': S.pl.plat = el.dataset.v; render(); break;
     case 'clearweek': clearWeek(); break;
-    case 'offdel': { const o = S.offs[id]; if (!o) break; guard(() => db.doc('offs/' + id).delete()).then(ok => { if (ok) toast(`Day off de ${cName(o.chatterId)} supprimé, ${dShort(o.date)}`, false, () => guard(() => db.doc('offs/' + id).set(o), 'Day off remis')); }); break; }
+    case 'offdel': offDrop(id); break;
     case 'offclear': { const o = S.offs[id]; const patch = {}; planOf(o.date).filter(s => s.chatterId === o.chatterId).forEach(s => patch[s.sid] = null); const back = Object.fromEntries(planOf(o.date).filter(s => s.chatterId === o.chatterId).map(s => [s.sid, tplFull(s)])); guard(() => writeMap('plan', o.date, 'shifts', patch)).then(ok => { if (ok) toast('Retiré du planning : le créneau est à réassigner', false, () => guard(() => writeMap('plan', o.date, 'shifts', back), 'Remis au planning')); }); break; }
     case 'att': { const row = el.closest('.ar'); const cur = S.att[S.pl.ref]?.marks?.[row.dataset.key]?.status; setAtt(row, { status: cur === el.dataset.st ? '' : el.dataset.st }).then(render); render(); break; }
     case 'allpresent': { const d = S.pl.ref; const patch = {}; planOf(d).forEach(s => { const k = `${s.slot}_${s.chatterId}`; if (!S.att[d]?.marks?.[k]?.status && !isOff(s.chatterId, d)) patch[k] = { chatterId: s.chatterId, slot: s.slot, status: 'present', min: '', note: '', at: Date.now() }; }); const ks = Object.keys(patch); if (!ks.length) break; guard(() => writeMap('att', d, 'marks', patch)).then(ok => { if (ok) toast(`${ks.length} présent${plS(ks.length)} pointé${plS(ks.length)}`, false, () => guard(() => writeMap('att', d, 'marks', Object.fromEntries(ks.map(k => [k, null]))), 'Pointage remis comme avant')); }); break; }
@@ -9730,7 +9756,7 @@ function offPick(d) {
   box.addEventListener('click', async e => {
     const a = e.target.closest('[data-ofp]'), r = e.target.closest('[data-ofd]'), f = e.target.closest('[data-ofr]');
     if (a) { a.disabled = true; if (await offAdd(a.dataset.ofp, d)) closeModal(); else if (box.isConnected) draw(); }
-    if (r) { const id = r.dataset.ofd, x = S.offs[id]; if (x && await guard(() => db.doc('offs/' + id).delete())) { closeModal(); toast(`Day off de ${cName(x.chatterId)} supprimé, ${dShort(x.date)}`, false, () => guard(() => db.doc('offs/' + id).set(x), 'Day off remis')); } }
+    if (r) { const id = r.dataset.ofd, x = S.offs[id]; if (x && await offDrop(id)) closeModal(); }
     if (f) { const z = dayHoles(d).find(y => y.who.has(f.dataset.ofr)); closeModal(true); if (z) { const el = document.createElement('i'); Object.assign(el.dataset, { d, slot: z.slot, c: f.dataset.ofr, k: [...z.accts].join(',') }); HOOK.act.hmFind(el); } }
   });
 }
@@ -9921,6 +9947,256 @@ viewBonus = function () {
   const who = $('.pa-pen', v)?.closest('section'), list = $('.pa-pl', v)?.closest('section');
   if (who && list) { const on = B.pv === 'day' ? list : who; (on === who ? list : who).remove(); const s = document.createElement('div'); s.className = 'bo-pv'; s.innerHTML = seg('penV', B.pv, [['who', 'Par chatteur'], ['day', 'Par jour']]); ($('.card-head', on) || on).append(s); }
 };
+
+/* ================= v89 : le salon Discord privé de chaque chatteur ================= */
+// config/salons (écrit ici) : { map: { chatteur: salon }, late: { on, min, txt, voc } } · config/salonsState (écrit par le bot) :
+// { guild, list: { salon: { n nom, p catégorie, u membres, ok le bot peut y écrire } }, late: { "<jour>_<shift>": { chatteur: { at, v, err } } } }
+const SAL_LATE = { on: true, min: 1, txt: 'Salut @chatteur, t\'es où ? Pas de soucis ?', voc: 'Salut @chatteur, t\'es bien en vocal mais pense à faire ton Clock In 👍' };
+const SAL_I = { hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>', img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.7" cy="10" r="1.6"/><path d="M4 17.5l5-4.6 3.4 3 3.6-4 4.6 4.8"/></svg>', send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5M21 3l-6.6 18-3.9-7.5L3 9.6z"/></svg>' };
+const salList = () => S.salSt?.list || {}, salOf = cid => S.salons?.map?.[cid] || '', salN = id => salList()[id] ? '#' + salList()[id].n : 'salon supprimé';
+const salUrl = id => S.salSt?.guild && id ? `https://discord.com/channels/${S.salSt.guild}/${id}` : '';
+const salLate = () => ({ ...SAL_LATE, ...Object.fromEntries(Object.entries(S.salons?.late || {}).filter(([, v]) => v !== '' && v != null)) });
+const salW = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// salon trouvé pour un chatteur pas encore relié : son compte Discord y est ajouté (et aucun autre chatteur), sinon le même nom
+function salFound() {
+  const cs = activeChatters(), used = new Set(cs.map(c => salOf(c.id)).filter(Boolean)), free = Object.entries(salList()).filter(([id]) => !used.has(id)), by = Object.fromEntries(cs.filter(c => c.discordId).map(c => [c.discordId, c.id])), out = {};
+  const hit = {}; free.forEach(([id, s]) => { const l = [...new Set((s.u || []).map(u => by[u]).filter(Boolean))]; if (l.length === 1) (hit[l[0]] ||= []).push([id, s]); });
+  cs.forEach(c => {
+    if (salOf(c.id)) return; const nm = salW(c.name)[0] || '', named = l => l.filter(([, s]) => nm && salW(s.n).includes(nm)), a = hit[c.id] || [];
+    const one = a.length === 1 ? a : named(a).length === 1 ? named(a) : !a.length ? named(free).filter(([, s]) => !(s.u || []).some(u => by[u] && by[u] !== c.id)) : [];
+    if (one.length === 1 && cs.filter(x => salW(x.name)[0] === nm).length === 1 || one.length === 1 && a.length) out[c.id] = one[0][0];
+  });
+  // un salon trouvé pour deux chatteurs n'est proposé à personne
+  const n = {}; Object.values(out).forEach(id => { n[id] = (n[id] || 0) + 1; }); return Object.fromEntries(Object.entries(out).filter(([, id]) => n[id] === 1));
+}
+async function salWrite(patch, ok) {
+  return guard(async () => { const r = db.doc('config/salons'), s = await r.get(); if (s.exists) await r.update(patch); else await r.set(patch); }, ok);
+}
+const salLink = (cid, id) => salWrite({ map: { [cid]: id || null } }, id ? `${cName(cid)} relié à ${salN(id)}` : `${cName(cid)} n'a plus de salon relié`);
+HOOK.act.salLink = el => salLink(el.dataset.c, el.dataset.s);
+HOOK.act.salAll = () => { const f = salFound(), n = Object.keys(f).length; if (n) salWrite({ map: f }, `${n} salon${plS(n)} relié${plS(n)}`); };
+HOOK.change.push(e => { const t = e.target; if (t.dataset?.sal != null) salLink(t.dataset.sal, t.value); });
+const salOpts = (cid, cur) => {
+  const own = {}; activeChatters().forEach(c => { if (salOf(c.id)) own[salOf(c.id)] = c.id; }); const g = {}; Object.entries(salList()).forEach(([id, s]) => (g[s.p || 'Sans catégorie'] ||= []).push([id, s]));
+  return `<option value="">Choisir son salon</option>${cur && !salList()[cur] ? `<option value="${esc(cur)}" selected>Salon supprimé sur Discord</option>` : ''}${Object.keys(g).sort((a, b) => a.localeCompare(b, 'fr')).map(p => `<optgroup label="${esc(p)}">${g[p].sort((a, b) => a[1].n.localeCompare(b[1].n, 'fr')).map(([id, s]) => `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>#${esc(s.n)}${own[id] && own[id] !== cid ? ` (déjà ${esc(cName(own[id]))})` : ''}</option>`).join('')}</optgroup>`).join('')}`;
+};
+function salCard() {
+  const hint = 'Le salon privé de chaque chatteur sur Discord. Le bot y envoie le screen de sa paie, et lui écrit s\'il n\'a pas fait son Clock In.';
+  if (!S.salSt) return `<div class="card sal">${secHead('Salons privés', hint)}<div class="empty"><p>La liste des salons arrive dès que la nouvelle version du bot tourne.</p></div></div>`;
+  const cs = activeChatters(), f = salFound(), nf = Object.keys(f).length, ok = cs.filter(c => salOf(c.id)), todo = cs.filter(c => !salOf(c.id)).sort((a, b) => !!f[b.id] - !!f[a.id]), L = salLate(), w = S.canWrite;
+  const tr = c => { const id = salOf(c.id), s = salList()[id], bad = id && (!s ? 'Salon supprimé sur Discord' : !s.ok ? 'Le bot n\'y a pas accès' : '');
+    return `<tr class="${id ? '' : 'dc-todo'}"><td><span class="tm-n" data-cf="${c.id}"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(c.name))}</span><span class="dc-who"><b>${esc(c.name)}</b>${c.discordId ? '' : '<small>compte Discord pas relié</small>'}</span></span></td>
+      <td><div class="dc-sel"><select data-sal="${c.id}" aria-label="Salon privé de ${esc(c.name)}" ${w ? '' : 'disabled'}>${salOpts(c.id, id)}</select>${bad ? `<span class="pill warn" title="${s ? 'Sur Discord : modifie le salon, Permissions, ajoute le bot avec Voir le salon, Envoyer des messages et Joindre des fichiers' : 'Choisis un autre salon'}">${bad}</span>` : id ? `<span class="pill good">${IC.check}Relié</span>${salUrl(id) ? `<a class="sal-go" href="${esc(salUrl(id))}" target="_blank" rel="noopener" title="Ouvrir ${esc(salN(id))} sur Discord">Ouvrir</a>` : ''}` : f[c.id] ? `<button class="btn sm" type="button" data-act="salLink" data-c="${c.id}" data-s="${esc(f[c.id])}">${IC.link}Relier à ${esc(salN(f[c.id]))}</button>` : ''}</div></td></tr>`; };
+  const none = t => `<tr class="nm-none"><td colspan="2">${t}</td></tr>`, noBot = ok.filter(c => salList()[salOf(c.id)] && !salList()[salOf(c.id)].ok).length;
+  return `<div class="card sal">${secHead('Salons privés', `${hint} <b>${ok.length}/${cs.length}</b> relié${plS(ok.length)}.`, nf && w ? `<button class="btn primary sal-all" type="button" data-act="salAll">${IC.link}Relier ${nf > 1 ? `les ${nf} salons trouvés` : 'le salon trouvé'}</button>` : '')}
+    ${noBot ? `<p class="nm-note sal-w">${IC.link}<span>Le bot n'a pas accès à ${noBot} salon${plS(noBot)} relié${plS(noBot)}. Le plus simple sur Discord : modifie la catégorie de tes salons privés, Permissions, et ajoute le bot avec Voir le salon, Envoyer des messages et Joindre des fichiers.</span></p>` : ''}
+    <div class="sal-lt"><span class="sal-li" aria-hidden="true">${ICONS.att}</span><span><b>Pas de Clock In ?</b><small>${L.on ? `Le bot lui écrit ${num(L.min)} min après le début du shift : « ${esc(L.txt)} »` : 'Le bot n\'écrit rien, l\'option est coupée.'}</small></span><button type="button" class="btn sm" data-act="salSet" ${w ? '' : 'disabled'}>Modifier</button><button type="button" class="sal-sw" role="switch" aria-checked="${!!L.on}" data-act="salOn" aria-label="Écrire aux chatteurs sans Clock In" ${w ? '' : 'disabled'}><i></i></button></div>
+    <div class="tbl-wrap"><table class="dc-tbl nm-tbl sal-tbl"><thead><tr><th>Chatteur</th><th>Son salon</th></tr></thead><tbody>
+    ${grpRow('sal:todo', 'Pas reliés', todo.length, 2, 'todo')}${nmOpen('sal:todo') ? todo.map(tr).join('') || none('Tous les chatteurs ont leur salon.') : ''}
+    ${grpRow('sal:ok', 'Reliés', ok.length, 2, 'ok')}${nmOpen('sal:ok') ? ok.map(tr).join('') || none('Aucun salon relié pour l’instant.') : ''}
+    </tbody></table></div></div>`;
+}
+HOOK.act.salOn = () => { const on = !salLate().on; salWrite({ late: { on } }, on ? 'Le bot écrira à ceux qui n\'ont pas fait leur Clock In' : 'Message sans Clock In coupé'); };
+HOOK.act.salSet = () => {
+  const L = salLate(), o = modal(`<div class="modal-h"><h2>Pas de Clock In</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
+    <form id="salF" class="frow" autocomplete="off"><label class="f full">Minutes après le début du shift<input type="number" inputmode="numeric" name="min" min="1" max="60" step="1" value="${num(L.min) || 1}"></label>
+    <label class="f full">Message<textarea name="txt" rows="2">${esc(L.txt)}</textarea></label><label class="f full">S'il est déjà en vocal<textarea name="voc" rows="2">${esc(L.voc)}</textarea></label></form>
+    <p class="hint">@chatteur est remplacé par son nom Discord, il reçoit la notification. Une seule fois par shift, jamais à ceux en day off ou déjà pointés.</p>
+    <div class="modal-f"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit" form="salF">Enregistrer</button></div>`, 'sm');
+  $('#salF', o).onsubmit = async e => { e.preventDefault(); const f = e.target; if (await salWrite({ late: { on: true, min: Math.max(1, Math.min(60, Math.round(num(f.min.value)) || 1)), txt: f.txt.value.trim() || SAL_LATE.txt, voc: f.voc.value.trim() || SAL_LATE.voc } }, 'Message enregistré')) closeModal(); };
+};
+// Équipe › Liens : la carte des salons en premier
+const viewTeam88 = viewTeam;
+viewTeam = function () { viewTeam88(); if (teamVNow() === 'link') $('#view .tm-bar').insertAdjacentHTML('afterend', salCard()); };
+// À régler : salons trouvés mais pas encore reliés
+const hmTodos88 = hmTodos;
+hmTodos = function () { const l = hmTodos88(); if (!canSee('team') || !S.salSt) return l; const n = Object.keys(salFound()).length; if (n) l.push({ o: 5, c: 'info', t: `${n} salon${plS(n)} privé${plS(n)} à relier`, s: 'Pour envoyer les screens de paie sur Discord', b: 'Relier', act: 'hmGo', data: { t: 'team' } }); return l.sort((a, b) => a.o - b.o); };
+// Accueil : dit quand le bot a écrit à celui qui n'est pas là
+const liveState88 = liveState;
+liveState = function (s, ns) { const st = liveState88(s, ns); if (st.t === 'Attendu' || st.t === 'Pas encore là') { const m = S.salSt?.late?.[ns.d + '_' + ns.k]?.[s.chatterId]; if (m?.at && !m.err) st.s = `${st.s ? st.s + ', ' : ''}message envoyé à ${hmH(m.at)}`; } return st; };
+
+/* ---------- screens de paie : demande écrite dans wallets/dm~<id> (mêmes droits de lecture que les wallets), envoyée par le bot ---------- */
+const DM = {}; // envois de cette session : { id: { cid, key, img, txt, st, err, url, at } }
+const dmOf = (cid, key) => Object.values(DM).filter(x => x.cid === cid && x.key === key).pop();
+const dmNow = x => { const d = S.wallets?.[x.id]; if (d && d.st && x.st !== 'ok') { x.st = d.st; x.err = d.err || ''; x.url = d.url || ''; } return x.st === 'todo' && Date.now() - x.at > 25e3 ? 'wait' : x.st; };
+const dmSent = (r, key) => { const x = dmOf(r.id, key); return x && dmNow(x) !== 'err' ? { st: x.st, url: x.url } : r.it?.dm?.at ? { st: 'ok', url: r.it.dm.url, at: r.it.dm.at } : null; };
+async function dmSend(cid, key, img, txt) {
+  const id = 'dm~' + uid(), x = DM[id] = { id, cid, key, img, txt, st: 'todo', at: Date.now() };
+  try { await db.doc('wallets/' + id).set({ st: 'todo', k: 'pay', cid, key, name: cName(cid), text: txt, img, at: x.at, by: S.me || '' }); } catch (e) { console.warn(e); x.st = 'err'; x.err = 'Pas de réseau ou pas les droits'; }
+  const t = setInterval(() => { const s = dmNow(x); if (s === 'ok' || s === 'err' || Date.now() - x.at > 6e5) clearInterval(t); if (s === 'err') { if (!$('.pr-b')) toast(`Screen de ${cName(cid)} pas envoyé : ${x.err || 'erreur Discord'}`, true); schedule(); } }, 1000);
+  return x;
+}
+// une capture reste nette et légère : gardée telle quelle si elle est petite, sinon réduite
+async function dmImage(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Ce n\'est pas une image');
+  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  if (/^image\/(png|jpeg|webp)$/.test(file.type) && file.size < 5e5) return url;
+  const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Image illisible')); i.src = url; });
+  for (const [side, q] of [[1800, .9], [1500, .82], [1200, .75], [900, .7]]) {
+    const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', q); if (u.length < 7e5) return u;
+  }
+  throw new Error('Image trop lourde');
+}
+const dmText = () => `Paies du ${parse(today()).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}, OK ✅`;
+
+// « Payé » bien enregistré dans la base : sinon pas de message au chatteur
+async function payWritten(k, id) { try { const s = await db.doc('payouts/' + k).get(), it = s.exists && s.data()?.items?.[id]; return !!(it && (it.paid || it.pm && Object.values(it.pm).some(Boolean))); } catch (e) { return false; } }
+
+/* ---------- Payer un par un, avec le screen ---------- */
+// data-id : une seule personne (bouton « screen » d'une ligne), même déjà payée
+HOOK.act.payRun = el => {
+  const only = el?.dataset?.id || '', k = S.pay.key, get = () => payData(k), st = { q: only ? [only] : get().rows.filter(r => !r.paid && !r.abandon).map(r => r.id), i: 0, img: {}, txt: {}, sent: [] }; if (!st.q.length) return;
+  const m = modal('<div class="pr-b"></div>', 'pr-m'), B = $('.pr-b', m), can = S.canWallets !== false && !!S.salSt && S.canWrite;
+  const cp = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); toast(ok); } catch (e) { toast('Copie bloquée par le navigateur : sélectionne le texte à la main', true); } };
+  const ST = { todo: ['', 'envoi…'], doing: ['', 'envoi…'], wait: ['w', 'en attente du bot'], ok: ['ok', 'envoyé'], err: ['ko', 'pas envoyé'] };
+  // les screens de cette session, avec leur état et « Réessayer »
+  const queue = () => { const l = st.sent.map(id => DM[id]); return l.length ? `<div class="pr-q" role="status">${l.slice(-4).map(x => { const s = dmNow(x), [c, t] = ST[s] || ST.todo; return `<span class="${c}" title="${esc(x.err || '')}">${c === 'ok' ? ICONS.check : '<i></i>'}<b>${esc(cName(x.cid))}</b> ${t}${s === 'err' ? ` <small>${esc(x.err)}</small><button type="button" data-p="retry" data-x="${x.id}">Réessayer</button>` : ''}</span>`; }).join('')}</div>` : ''; };
+  const shot = r => {
+    if (!can) return ''; const s = salOf(r.id), c = salList()[s], img = st.img[r.id], ds = dmSent(r, k);
+    if (!s || !c) { const f = salFound()[r.id]; return `<div class="pr-s none">${img ? `<span class="pr-th"><img src="${img}" alt="Screen du paiement"></span>` : `<span class="pr-si">${SAL_I.hash}</span>`}<span><b>${img ? 'Dans quel salon ?' : 'Pas de salon privé relié'}</b><small>${img ? 'Choisis son salon privé, il est retenu pour la suite.' : 'Choisis-le pour lui envoyer le screen.'}</small></span><div class="pr-sl"><select data-sal="${r.id}" aria-label="Salon privé de ${esc(cName(r.id))}">${salOpts(r.id, s)}</select>${f ? `<button type="button" class="btn sm" data-act="salLink" data-c="${r.id}" data-s="${esc(f)}">Relier à ${esc(salN(f))}</button>` : ''}</div></div>`; }
+    if (!c.ok) return `<div class="pr-s none"><span class="pr-si">${SAL_I.hash}</span><span><b>Le bot n'a pas accès à #${esc(c.n)}</b><small>Sur Discord, ajoute le bot dans les permissions de ce salon.</small></span></div>`;
+    if (img) return `<div class="pr-s has"><button type="button" class="pr-th" data-p="pick" title="Changer l'image"><img src="${img}" alt="Screen du paiement"></button><label>Message dans #${esc(c.n)}<input type="text" data-prt value="${esc(st.txt[r.id] ?? dmText())}" maxlength="300"></label><button type="button" class="icon-btn" data-p="noimg" aria-label="Retirer le screen">${ICONS.x}</button></div>`;
+    return `<button type="button" class="pr-s add" data-p="pick"><span class="pr-si">${SAL_I.img}</span><span><b><span class="dv-lg">Colle le screen du paiement</span><span class="dv-sm">Ajouter le screen du paiement</span></b><small>${ds?.st === 'ok' ? `Déjà envoyé dans #${esc(c.n)}, tu peux en renvoyer un` : `Il part dans #${esc(c.n)}`}</small></span><kbd class="dv-lg">Ctrl V</kbd></button>`;
+  };
+  const sigOf = () => st.sent.map(id => dmNow(DM[id])).join() + JSON.stringify([S.salons?.map, Object.keys(salList()).length, st.cur && salList()[salOf(st.cur.r.id)]?.ok]);
+  const draw = () => { draw0(); st.sig = sigOf(); };
+  const draw0 = () => {
+    if (!B.isConnected) return; const { rows, rate } = get(), R = id => rows.find(r => r.id === id), done = st.q.filter(id => R(id)?.paid), rest = st.q.filter(id => R(id) && !R(id).paid);
+    while (!only && st.i < st.q.length && (!R(st.q[st.i]) || R(st.q[st.i]).paid) && !st.back) st.i++;
+    const r = R(st.q[st.i]), eq = x => fmtC(x / (num(rate) || 1), 'EUR'), dots = only ? '' : `<div class="pr-d" aria-hidden="true">${st.q.map((id, j) => `<i class="${R(id)?.paid ? 'ok' : j === st.i ? 'on' : ''}"></i>`).join('')}</div>`, x = `<button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button>`;
+    st.cur = null;
+    if (!r) { const s = r2(done.reduce((a, id) => a + R(id).total, 0)); B.innerHTML = `<div class="modal-h"><h2>${only ? 'Screen de paie' : rest.length ? 'Fin de la liste' : 'Tout le monde est payé'}</h2>${x}</div>${dots}${queue()}<div class="pr-end"><span class="pr-ok ${rest.length ? 'w' : ''}">${rest.length ? rest.length : ICONS.check}</span>${only ? '' : `<p>${done.length ? `<b>${esc(fmtC(s))}</b> marqués payés pour ${done.length} chatteur${plS(done.length)}.` : 'Personne n\'a été marqué payé.'}</p>`}${rest.length ? `<p class="muted">Encore à payer : ${esc(andList(rest.map(cName)))}.</p>` : ''}</div><div class="modal-f">${rest.length ? '<button class="btn" type="button" data-p="again">Reprendre</button>' : ''}<button class="btn primary" type="button" data-close>Terminer</button></div>`; return; }
+    const c = S.chatters[r.id] || {}, w = walOf(r.id), am = (r.paid ? r.total : r.left).toFixed(2), img = can && salList()[salOf(r.id)]?.ok && st.img[r.id], sgn = [[r.base, 'Paie sur ses ventes'], r.adjIn && r.penUsd && [-r.penUsd, `Pénalités (${r.pens.length})`], r.adjIn && r.primeUsd && [r.primeUsd, `Primes (${r.primes.length})`], r.part && [-r.paidAmt, 'Déjà payé']].filter(Boolean);
+    B.innerHTML = `<div class="modal-h"><div><h2>${only ? 'Screen de paie' : 'Payer un par un'}</h2>${only ? '' : `<p class="hint">${st.i + 1} sur ${st.q.length} · reste ${esc(fmtC(rest.reduce((a, id) => a + R(id).left, 0)))}</p>`}</div>${x}</div>${dots}${queue()}
+      <div class="pr-w"><span class="av" style="background:${chatterColor(r.id)}">${esc(initials(cName(r.id)))}</span><span><b>${esc(cName(r.id))}</b><small>${r.s.shifts} shift${plS(r.s.shifts)} · CA net ${payE(r.s.net, rate)}</small></span></div>
+      <button type="button" class="pr-c big" data-p="am" title="Copier le montant"><span><small>${r.paid ? 'Payé' : 'À envoyer'}${c.method ? ' en ' + esc(c.method) : ''}</small><b class="tn">${payAmt(r.paid ? r.total : r.left)}</b><em>${eq(r.paid ? r.total : r.left)}</em></span>${payIc.copy}</button>
+      ${S.canWallets === false ? '' : w ? `<button type="button" class="pr-c" data-p="wal" title="Copier le wallet"><span><small>Wallet</small><code>${esc(w)}</code></span>${payIc.copy}</button>` : `<div class="pr-c none"><span><small>Wallet</small>Pas de wallet : ajoute-le dans Équipe ou sur Discord</span></div>`}
+      ${shot(r)}
+      ${sgn.length > 1 ? `<dl class="pr-l">${sgn.map(([n, l]) => `<div><dt>${l}</dt><dd class="${n < 0 ? 'bad' : l.startsWith('Primes') ? 'good' : ''}">${n < 0 ? '−' : l.startsWith('Primes') ? '+' : ''}${esc(fmtC(Math.abs(n)))}</dd></div>`).join('')}</dl>` : ''}
+      <div class="modal-f">${st.i ? '<button class="btn" type="button" data-p="prev">Précédent</button>' : ''}${only ? '<button class="btn" type="button" data-close>Fermer</button>' : '<button class="btn" type="button" data-p="skip">Passer</button>'}<button class="btn primary" type="button" data-p="ok" ${r.paid && !img ? 'disabled' : ''}>${img ? SAL_I.send : ICONS.check}${img ? (r.paid ? 'Envoyer le screen' : 'Payé, envoyer le screen') : r.paid ? 'Déjà payé' : only ? 'Marquer payé' : 'Marquer payé et suivant'}</button></div>`;
+    st.cur = { r, am, w };
+  };
+  const put = async f => {
+    const r = st.cur?.r; if (!r || !can) return; const s = salList()[salOf(r.id)];
+    if (s && !s.ok) return toast(`Le bot n'a pas accès à #${s.n}`, true);
+    try { st.img[r.id] = await dmImage(f); } catch (e) { return toast(e?.message || 'Image illisible', true); }
+    if (st.cur?.r.id === r.id) { draw(); $('[data-p="ok"]', B)?.focus({ preventScroll: true }); }
+  };
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true; inp.dataset.prf = ''; m.appendChild(inp); inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (f) put(f); };
+  const paste = e => { const f = [...(e.clipboardData?.files || [])].find(q => /^image\//.test(q.type)) || [...(e.clipboardData?.items || [])].find(q => /^image\//.test(q.type))?.getAsFile(); if (f) { e.preventDefault(); put(f); } else if (!e.target.closest?.('input,textarea')) toast('Pas d\'image dans le presse-papiers : refais la capture', true); };
+  document.addEventListener('paste', paste);
+  // l'état des envois et des salons change pendant que la fenêtre est ouverte
+  const tick = setInterval(() => {
+    if (!B.isConnected) { clearInterval(tick); document.removeEventListener('paste', paste); return; }
+    if (sigOf() === st.sig) return;
+    const a = document.activeElement, ty = a?.matches?.('[data-prt]') ? [a.selectionStart, a.selectionEnd] : null, foc = a?.dataset?.p; draw(); if (ty) { const t = $('[data-prt]', B); t?.focus(); t?.setSelectionRange(...ty); } else if (foc) $(`[data-p="${foc}"]`, B)?.focus({ preventScroll: true });
+  }, 700);
+  m.addEventListener('dragover', e => { e.preventDefault(); B.classList.add('drag'); }); m.addEventListener('dragleave', e => { if (!m.contains(e.relatedTarget)) B.classList.remove('drag'); });
+  m.addEventListener('drop', e => { e.preventDefault(); B.classList.remove('drag'); const f = e.dataTransfer?.files?.[0]; if (f) put(f); });
+  B.addEventListener('input', e => { if (e.target.matches('[data-prt]') && st.cur) st.txt[st.cur.r.id] = e.target.value; });
+  B.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-prt]')) { e.preventDefault(); $('[data-p="ok"]', B)?.click(); } });
+  // relier son salon sans quitter la fenêtre
+  B.addEventListener('change', async e => { const t = e.target; if (t.dataset.sal != null) { await salLink(t.dataset.sal, t.value); draw(); } });
+  B.addEventListener('click', async e => {
+    const l = e.target.closest('[data-act="salLink"]'); if (l) { l.disabled = true; await salLink(l.dataset.c, l.dataset.s); return; }
+    const b = e.target.closest('[data-p]'); if (!b) return; const p = b.dataset.p, c = st.cur;
+    if (p === 'am') return cp(c.am, `Montant copié : ${c.am}`); if (p === 'wal') return cp(c.w, `Wallet de ${cName(c.r.id)} copié`);
+    if (p === 'pick') return inp.click(); if (p === 'noimg') { delete st.img[c.r.id]; return draw(); }
+    if (p === 'retry') { const x = DM[b.dataset.x]; b.disabled = true; const n = await dmSend(x.cid, x.key, x.img, x.txt); st.sent = st.sent.map(id => id === x.id ? n.id : id); return draw(); }
+    st.back = p === 'prev'; if (p === 'prev') st.i--; if (p === 'skip') st.i++; if (p === 'again') st.i = 0;
+    if (p === 'ok') {
+      b.disabled = true; const id = c.r.id, img = can && salList()[salOf(id)]?.ok && st.img[id], txt = String(st.txt[id] ?? dmText()).trim() || dmText(), w = c.r.paid ? null : togglePaid(id); st.i++;
+      if (img) { delete st.img[id]; const go = (async () => { await w; if (w && !(await payWritten(k, id))) { st.img[id] = img; return draw(); } const x = await dmSend(id, k, img, txt); st.sent.push(x.id); draw(); })(); draw(); await go; return; }
+      draw(); await w; return draw();
+    }
+    draw();
+  });
+  draw();
+};
+// Paies : sur une ligne payée, le screen (parti ou à envoyer)
+const payRow88 = payRow;
+payRow = function (r, rate, st, k, sel) {
+  const h = payRow88(r, rate, st, k, sel); if (!r.paid || S.canWallets === false || !S.salSt || !S.canWrite) return h; const d = dmSent(r, k), s = salList()[salOf(r.id)];
+  const x = dmOf(r.id, k), ko = x && dmNow(x) === 'err', n = esc(cName(r.id));
+  const b = d?.st === 'ok' && d.url ? `<a class="pay-sc ok" data-act="payGo" href="${esc(d.url)}" target="_blank" rel="noopener" title="Screen envoyé, voir le message sur Discord" aria-label="Voir le screen envoyé à ${n}">${SAL_I.img}</a>`
+    : d ? `<span class="pay-sc go" title="Screen en cours d'envoi">${SAL_I.img}</span>`
+    : s?.ok ? `<button type="button" class="pay-sc ${ko ? 'ko' : ''}" data-act="payRun" data-id="${r.id}" title="${ko ? `Screen pas envoyé : ${esc(x.err)}` : 'Envoyer le screen du paiement dans son salon'}" aria-label="Envoyer le screen à ${n}">${SAL_I.img}</button>` : '';
+  return b ? h.replace('</span><span class="pay-wl2">', `${b}</span><span class="pay-wl2">`) : h;
+};
+HOOK.act.payGo = () => {};
+
+/* ---------- supprimer une modèle : ses comptes partent aussi du planning de base, des jours à venir et des shifts habituels ---------- */
+// les jours passés et les ventes gardent leur histoire ; un chatteur qui n'avait qu'elle reste au planning, sans compte
+async function modelPurge(id) {
+  const has = s => s && typeof s === 'object' && ((s.accts || []).some(k => splitAcct(k).modelId === id) || s.boxes?.[id]), rest = s => (s.accts || []).filter(k => splitAcct(k).modelId !== id);
+  const strip = shifts => { const p = {}; Object.entries(shifts || {}).forEach(([sid, s]) => { if (has(s)) p[sid] = { accts: rest(s), ...(s.boxes && id in s.boxes ? { boxes: { [id]: null } } : {}) }; }); return Object.keys(p).length ? p : null; };
+  const base = db.doc('config/planning'), b = await base.get(), bp = b.exists && strip(b.data().shifts); if (bp) await base.update({ shifts: bp, at: Date.now(), by: S.me || '' });
+  for (const [d, x] of Object.entries(await daysFresh(today()))) { const p = strip(x.shifts); if (p) await db.doc('plan/' + d).update({ shifts: p }); }
+  for (const [cid, c] of Object.entries(S.chatters)) if (c.shift && has(c.shift)) await db.doc('chatters/' + cid).update({ shift: { accts: rest(c.shift) } });
+}
+const modelOn = id => [...new Set(Object.values(S.tpl?.shifts || {}).filter(s => s && S.chatters[s.chatterId]?.active !== false && (s.accts || []).some(k => splitAcct(k).modelId === id)).map(s => s.chatterId))];
+const modelModal88 = modelModal;
+modelModal = function (id) {
+  modelModal88(id); const b = id && $('.overlay [data-del]'); if (!b) return;
+  b.onclick = () => { const l = modelOn(id), n = mName(id); confirmBox(`Supprimer ${n} ?`, `${l.length ? `Elle est au planning de ${andList(l.map(cName))} : ses comptes sont enlevés du planning de base et des jours à venir, dans l'app et sur Discord. ` : ''}Les ventes passées restent dans l'historique. Pour la masquer sans rien perdre, décoche plutôt « Active ».`, 'Supprimer', () => guard(async () => { await modelPurge(id); await db.doc('models/' + id).delete(); }, `${n} supprimée`)); };
+};
+
+/* ---------- planning : trois causes de jours qui ne collent plus au planning de base ---------- */
+const dayGet = async p => { const s = await db.doc(p).get(); return s.exists ? s.data() : null; };
+// tous les jours du planning à partir de d, relus en une fois
+const daysFresh = async d => Object.fromEntries((await db.collection('plan').where('date', '>=', d).get()).docs.map(x => [x.id, x.data()]));
+const dayRows = o => Object.entries(o?.shifts || {}).filter(([, s]) => s && s.chatterId && s.slot).map(([sid, s]) => ({ sid, ...s }));
+// 1. app rouverte après une longue veille : les 14 jours se remplissent avec le planning, les jours et les day off relus dans la base
+tplAuto = function () {
+  if (!db || !S.canWrite || !tplHas() || !S.loaded.plan || !S.loaded.chatters || !S.loaded.offs || tplGenAt === today()) return;
+  tplGenAt = today();
+  (async () => {
+    try {
+      const cur = await daysFresh(today()), days = daysIn(today(), addDays(today(), 13)).filter(d => !dayRows(cur[d]).length); if (!days.length) return;
+      const [tpl, cs, os] = await Promise.all([dayGet('config/planning'), db.collection('chatters').get(), db.collection('offs').where('date', '>=', days[0]).get()]);
+      const on = new Set(cs.docs.filter(c => c.data().active !== false).map(c => c.id)), off = new Set(os.docs.map(o => o.data().chatterId + '|' + o.data().date));
+      for (const d of days) { const p = {}; dayRows(tpl).forEach(({ sid, ...s }) => { if (on.has(s.chatterId) && !off.has(s.chatterId + '|' + d)) p[sid] = tplFull(s); }); if (Object.keys(p).length) await writeMap('plan', d, 'shifts', p); }
+    } catch (e) { console.warn(e); tplGenAt = ''; }
+  })();
+};
+// un changement du planning de base part de la base relue, et chaque jour est relu avant d'être changé
+tplWrite = function (patch) {
+  const run = async () => {
+    const ref = db.doc('config/planning'), snap = await ref.get(), before = (snap.exists && snap.data()?.shifts) || {}, after = {};
+    for (const sid in patch) after[sid] = tplMerge(before[sid], patch[sid]);
+    if (!snap.exists) { const clean = {}; for (const x in after) if (after[x]) clean[x] = after[x]; await ref.set({ shifts: clean, at: Date.now(), by: S.me || '' }); }
+    else await ref.update({ shifts: patch, at: Date.now(), by: S.me || '' });
+    S.tpl = { ...(S.tpl || {}), shifts: { ...before, ...after } };
+    Object.assign(S.plan, await daysFresh(today()));
+    await tplSpread(after, before);
+    await tplHabits([...new Set(Object.keys(after).map(sid => (after[sid] || before[sid])?.chatterId).filter(Boolean))]);
+  };
+  chains['config/planning'] = (chains['config/planning'] || Promise.resolve()).catch(() => {}).then(run);
+  return chains['config/planning'];
+};
+// 2. day off annulé : ses shifts du planning de base reviennent ce jour-là (sans une box numérotée prise par un autre entre-temps)
+async function offBack(o) {
+  const d = o.date, cid = o.chatterId; if (d < today() || !S.chatters[cid] || S.chatters[cid].active === false) return null;
+  const day = dayRows(await dayGet('plan/' + d)); if (!day.length) return null; const base = dayRows(await dayGet('config/planning')).filter(s => s.chatterId === cid), p = {};
+  base.forEach(({ sid, ...s }) => {
+    if (slotOver(d, s.slot) || day.some(x => x.chatterId === cid && x.slot === s.slot)) return; const held = m => new Set(day.filter(x => x.slot === s.slot).flatMap(x => boxList(x.boxes?.[m])).filter(b => /^\d+$/.test(b)));
+    p[day.some(x => x.sid === sid) ? uid() : sid] = tplFull({ ...s, boxes: Object.fromEntries(Object.entries(s.boxes || {}).map(([m, v]) => [m, boxList(v).filter(b => !held(m).has(b))]).map(([m, v]) => [m, v.length ? v : null])) });
+  });
+  if (!Object.keys(p).length) return null; await writeMap('plan', d, 'shifts', p, { noOrg: true }); return p;
+}
+async function offDrop(id) {
+  const o = S.offs[id]; if (!o) return false; let back = null; if (!await guard(async () => { await db.doc('offs/' + id).delete(); back = await offBack(o); })) return false;
+  const l = back ? [...new Set(Object.values(back).map(s => s.slot))].sort((a, b) => slotIdx(a) - slotIdx(b)).map(k => (SLOTS.find(s => s.k === k)?.l || k).toLowerCase()) : [];
+  toast(`Day off de ${cName(o.chatterId)} supprimé, ${dShort(o.date)}${l.length ? ` · remis au planning (${l.join(', ')})` : ''}`, false, () => guard(async () => { await db.doc('offs/' + id).set(o); if (back) await writeMap('plan', o.date, 'shifts', Object.fromEntries(Object.keys(back).map(k => [k, null])), { noOrg: true }); }, 'Day off remis')); return true;
+}
+// 3. chatteur supprimé : ses lignes partent du planning de base et des jours à venir, et ses day off à venir aussi
+async function chatterPurge(id) {
+  const mine = x => { const p = {}; Object.entries(x?.shifts || {}).forEach(([sid, s]) => { if (s?.chatterId === id) p[sid] = null; }); return Object.keys(p).length ? p : null; };
+  const b = mine(await dayGet('config/planning')); if (b) await db.doc('config/planning').update({ shifts: b, at: Date.now(), by: S.me || '' });
+  for (const [d, x] of Object.entries(await daysFresh(today()))) { const p = mine(x); if (p) await db.doc('plan/' + d).update({ shifts: p }); }
+  for (const [k, o] of Object.entries(S.offs)) if (o.chatterId === id && o.date >= today()) await db.doc('offs/' + k).delete();
+}
 
 render();
 connect();
