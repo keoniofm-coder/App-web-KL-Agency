@@ -4141,7 +4141,7 @@ button.hb-k:focus-visible { outline: 2px solid var(--sec) }
 #cRole { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: var(--muted) } #cRole .checks label { color: var(--fg) } #cRole .checks label:has(input:checked) { color: var(--accent) } #cRole .hint { font-weight: 500; line-height: 1.45 }
 .pill.adm { background: var(--accent-soft); color: var(--accent) }
 .cf-adm { margin: 14px 2px 0; color: var(--muted); font-size: 13.5px; line-height: 1.5 }
-/* v92 : deux messages automatiques l'un sous l'autre */
+/* v92 : les messages automatiques l'un sous l'autre */
 .sal-lt + .sal-lt { margin-top: -8px }
 </style>
 </head>
@@ -10027,15 +10027,16 @@ viewBonus = function () {
 };
 
 /* ================= v89 : le salon Discord privé de chaque chatteur ================= */
-// config/salons (écrit ici) : { map: { chatteur: salon }, late: { on, min, txt, voc }, noVoc: { on, min, txt } } · config/salonsState (écrit par le bot) :
-// { guild, list: { salon: { n nom, p catégorie, u membres, ok le bot peut y écrire } }, late: { "<jour>_<shift>": { chatteur: { at, v, err } } }, noVoc: idem }
+// config/salons (écrit ici) : { map: { chatteur: salon }, late: { on, min, txt, voc }, noVoc: { on, min, txt }, noScr: { on, min, txt } } · config/salonsState (écrit par le bot) :
+// { guild, list: { salon: { n nom, p catégorie, u membres, ok le bot peut y écrire } }, late: { "<jour>_<shift>": { chatteur: { at, v, err } } }, noVoc: idem, noScr: idem + open tant qu'il n'a pas repartagé }
 const SAL_LATE = { on: true, min: 1, txt: 'Salut @chatteur, t\'es où ? Pas de soucis ?', voc: 'Salut @chatteur, t\'es bien en vocal mais pense à faire ton Clock In 👍' };
 const SAL_NOVOC = { on: true, min: 2, txt: 'Salut @chatteur, t\'as clock in mais t\'es pas là, pourquoi ?' };
+const SAL_NOSCR = { on: true, min: 3, txt: '@chatteur Oublie pas le partage d\'écran stp' };
 const SAL_I = { hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>', img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.7" cy="10" r="1.6"/><path d="M4 17.5l5-4.6 3.4 3 3.6-4 4.6 4.8"/></svg>', send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5M21 3l-6.6 18-3.9-7.5L3 9.6z"/></svg>' };
 const salList = () => S.salSt?.list || {}, salOf = cid => S.salons?.map?.[cid] || '', salN = id => salList()[id] ? '#' + salList()[id].n : 'salon supprimé';
 const salUrl = id => S.salSt?.guild && id ? `https://discord.com/channels/${S.salSt.guild}/${id}` : '';
 const salCfg = (k, def) => ({ ...def, ...Object.fromEntries(Object.entries(S.salons?.[k] || {}).filter(([, v]) => v !== '' && v != null)) });
-const salLate = () => salCfg('late', SAL_LATE), salNoVoc = () => salCfg('noVoc', SAL_NOVOC);
+const salLate = () => salCfg('late', SAL_LATE), salNoVoc = () => salCfg('noVoc', SAL_NOVOC), salNoScr = () => salCfg('noScr', SAL_NOSCR);
 const salW = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 // salon trouvé pour un chatteur pas encore relié : son compte Discord y est ajouté (et aucun autre chatteur), sinon le même nom
 function salFound() {
@@ -10062,9 +10063,9 @@ const salOpts = (cid, cur) => {
   return `<option value="">Choisir son salon</option>${cur && !salList()[cur] ? `<option value="${esc(cur)}" selected>Salon supprimé sur Discord</option>` : ''}${Object.keys(g).sort((a, b) => a.localeCompare(b, 'fr')).map(p => `<optgroup label="${esc(p)}">${g[p].sort((a, b) => a[1].n.localeCompare(b[1].n, 'fr')).map(([id, s]) => `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>#${esc(s.n)}${own[id] && own[id] !== cid ? ` (déjà ${esc(cName(own[id]))})` : ''}</option>`).join('')}</optgroup>`).join('')}`;
 };
 function salCard() {
-  const hint = 'Le salon privé de chaque chatteur sur Discord. Le bot y envoie le screen de sa paie, et lui écrit s\'il n\'a pas fait son Clock In ou s\'il n\'est pas en vocal.';
+  const hint = 'Le salon privé de chaque chatteur sur Discord. Le bot y envoie le screen de sa paie, et lui écrit s\'il n\'a pas fait son Clock In, s\'il n\'est pas en vocal ou s\'il ne partage pas son écran.';
   if (!S.salSt) return `<div class="card sal">${secHead('Salons privés', hint)}<div class="empty"><p>La liste des salons arrive dès que la nouvelle version du bot tourne.</p></div></div>`;
-  const cs = activeChatters(), f = salFound(), nf = Object.keys(f).length, ok = cs.filter(c => salOf(c.id)), todo = cs.filter(c => !salOf(c.id)).sort((a, b) => !!f[b.id] - !!f[a.id]), L = salLate(), N = salNoVoc(), w = S.canWrite;
+  const cs = activeChatters(), f = salFound(), nf = Object.keys(f).length, ok = cs.filter(c => salOf(c.id)), todo = cs.filter(c => !salOf(c.id)).sort((a, b) => !!f[b.id] - !!f[a.id]), L = salLate(), N = salNoVoc(), E = salNoScr(), w = S.canWrite;
   const auto = (k, ic, t, o, txt, off, lab) => `<div class="sal-lt" data-k="${k}"><span class="sal-li" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${o.on ? `${txt} : « ${esc(o.txt)} »` : off}</small></span><button type="button" class="btn sm" data-act="salSet" data-k="${k}" ${w ? '' : 'disabled'}>Modifier</button><button type="button" class="sal-sw" role="switch" aria-checked="${!!o.on}" data-act="salOn" data-k="${k}" aria-label="${lab}" ${w ? '' : 'disabled'}><i></i></button></div>`;
   const tr = c => { const id = salOf(c.id), s = salList()[id], bad = id && (!s ? 'Salon supprimé sur Discord' : !s.ok ? 'Le bot n\'y a pas accès' : '');
     return `<tr class="${id ? '' : 'dc-todo'}"><td><span class="tm-n" data-cf="${c.id}"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(c.name))}</span><span class="dc-who"><b>${esc(c.name)}</b>${c.discordId ? '' : '<small>compte Discord pas relié</small>'}</span></span></td>
@@ -10074,6 +10075,7 @@ function salCard() {
     ${noBot ? `<p class="nm-note sal-w">${IC.link}<span>Le bot n'a pas accès à ${noBot} salon${plS(noBot)} relié${plS(noBot)}. Le plus simple sur Discord : modifie la catégorie de tes salons privés, Permissions, et ajoute le bot avec Voir le salon, Envoyer des messages et Joindre des fichiers.</span></p>` : ''}
     ${auto('late', ICONS.att, 'Pas de Clock In ?', L, `Le bot lui écrit ${num(L.min)} min après le début du shift`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs sans Clock In')}
     ${auto('noVoc', voSvg('v', false), 'Clock In fait, mais pas en vocal ?', N, `Le bot lui écrit après ${num(N.min)} min sans le voir dans le vocal`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs qui ne sont pas en vocal')}
+    ${auto('noScr', voSvg('e', false), 'En vocal, mais sans partage d\'écran ?', E, `Le bot lui écrit après ${num(E.min)} min sans voir son écran`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs qui ne partagent pas leur écran')}
     <div class="tbl-wrap"><table class="dc-tbl nm-tbl sal-tbl"><thead><tr><th>Chatteur</th><th>Son salon</th></tr></thead><tbody>
     ${grpRow('sal:todo', 'Pas reliés', todo.length, 2, 'todo')}${nmOpen('sal:todo') ? todo.map(tr).join('') || none('Tous les chatteurs ont leur salon.') : ''}
     ${grpRow('sal:ok', 'Reliés', ok.length, 2, 'ok')}${nmOpen('sal:ok') ? ok.map(tr).join('') || none('Aucun salon relié pour l’instant.') : ''}
@@ -10081,19 +10083,24 @@ function salCard() {
 }
 HOOK.act.salOn = el => {
   if (el.dataset.k === 'noVoc') { const on = !salNoVoc().on; return salWrite({ noVoc: { on } }, on ? 'Le bot écrira à ceux qui ne sont pas en vocal' : 'Message « pas en vocal » coupé'); }
+  if (el.dataset.k === 'noScr') { const on = !salNoScr().on; return salWrite({ noScr: { on } }, on ? 'Le bot écrira à ceux qui ne partagent pas leur écran' : 'Message « sans partage d\'écran » coupé'); }
   const on = !salLate().on; salWrite({ late: { on } }, on ? 'Le bot écrira à ceux qui n\'ont pas fait leur Clock In' : 'Message sans Clock In coupé');
 };
-// clock in fait, mais pas dans le vocal
-function salNoVocSet() {
-  const N = salNoVoc(), o = modal(`<div class="modal-h"><h2>Clock In fait, mais pas en vocal</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
-    <form id="salF" class="frow" autocomplete="off"><label class="f full">Minutes sans le voir en vocal<input type="number" inputmode="numeric" name="min" min="1" max="60" step="1" value="${num(N.min) || 2}"></label>
+// clock in fait mais pas dans le vocal, ou dans le vocal sans partage d'écran
+const SAL_SETS = {
+  noVoc: { def: SAL_NOVOC, t: 'Clock In fait, mais pas en vocal', l: 'Minutes sans le voir en vocal', h: 'Compté depuis le début du shift, ou depuis son Clock In s\'il arrive après. @chatteur est remplacé par son nom Discord, il reçoit la notification. Une seule fois par shift, jamais pendant une coupure ou un backup.' },
+  noScr: { def: SAL_NOSCR, t: 'En vocal, mais sans partage d\'écran', l: 'Minutes sans partage d\'écran', h: 'Compté depuis que son partage s\'est coupé, ou depuis le début du shift s\'il ne l\'a pas lancé. @chatteur est remplacé par son nom Discord, il reçoit la notification. Un seul message par oubli : s\'il repartage puis coupe encore, le bot lui réécrit. Jamais pendant une coupure ou un backup.' },
+};
+function salAutoSet(k) {
+  const D = SAL_SETS[k], N = salCfg(k, D.def), o = modal(`<div class="modal-h"><h2>${D.t}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
+    <form id="salF" class="frow" autocomplete="off"><label class="f full">${D.l}<input type="number" inputmode="numeric" name="min" min="1" max="60" step="1" value="${num(N.min) || D.def.min}"></label>
     <label class="f full">Message<textarea name="txt" rows="2">${esc(N.txt)}</textarea></label></form>
-    <p class="hint">Compté depuis le début du shift, ou depuis son Clock In s'il arrive après. @chatteur est remplacé par son nom Discord, il reçoit la notification. Une seule fois par shift, jamais pendant une coupure ou un backup.</p>
+    <p class="hint">${D.h}</p>
     <div class="modal-f"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="submit" form="salF">Enregistrer</button></div>`, 'sm');
-  $('#salF', o).onsubmit = async e => { e.preventDefault(); const f = e.target; if (await salWrite({ noVoc: { on: true, min: Math.max(1, Math.min(60, Math.round(num(f.min.value)) || 2)), txt: f.txt.value.trim() || SAL_NOVOC.txt } }, 'Message enregistré')) closeModal(); };
+  $('#salF', o).onsubmit = async e => { e.preventDefault(); const f = e.target; if (await salWrite({ [k]: { on: true, min: Math.max(1, Math.min(60, Math.round(num(f.min.value)) || D.def.min)), txt: f.txt.value.trim() || D.def.txt } }, 'Message enregistré')) closeModal(); };
 }
 HOOK.act.salSet = el => {
-  if (el.dataset.k === 'noVoc') return salNoVocSet();
+  if (SAL_SETS[el.dataset.k]) return salAutoSet(el.dataset.k);
   const L = salLate(), o = modal(`<div class="modal-h"><h2>Pas de Clock In</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${ICONS.x}</button></div>
     <form id="salF" class="frow" autocomplete="off"><label class="f full">Minutes après le début du shift<input type="number" inputmode="numeric" name="min" min="1" max="60" step="1" value="${num(L.min) || 1}"></label>
     <label class="f full">Message<textarea name="txt" rows="2">${esc(L.txt)}</textarea></label><label class="f full">S'il est déjà en vocal<textarea name="voc" rows="2">${esc(L.voc)}</textarea></label></form>
@@ -10109,7 +10116,7 @@ const hmTodos88 = hmTodos;
 hmTodos = function () { const l = hmTodos88(); if (!canSee('team') || !S.salSt) return l; const n = Object.keys(salFound()).length; if (n) l.push({ o: 5, c: 'info', t: `${n} salon${plS(n)} privé${plS(n)} à relier`, s: 'Pour envoyer les screens de paie sur Discord', b: 'Relier', act: 'hmGo', data: { t: 'team' } }); return l.sort((a, b) => a.o - b.o); };
 // Accueil : dit quand le bot a écrit à celui qui n'est pas là
 const liveState88 = liveState;
-liveState = function (s, ns) { const st = liveState88(s, ns), nv = st.t === 'Pas dans le vocal'; if (nv || st.t === 'Attendu' || st.t === 'Pas encore là') { const m = S.salSt?.[nv ? 'noVoc' : 'late']?.[ns.d + '_' + ns.k]?.[s.chatterId]; if (m?.at && !m.err) st.s = `${st.s ? st.s + ', ' : ''}message envoyé à ${hmH(m.at)}`; } return st; };
+liveState = function (s, ns) { const st = liveState88(s, ns), nv = st.t === 'Pas dans le vocal', ne = st.t === 'Écran pas partagé'; if (nv || ne || st.t === 'Attendu' || st.t === 'Pas encore là') { const m = S.salSt?.[nv ? 'noVoc' : ne ? 'noScr' : 'late']?.[ns.d + '_' + ns.k]?.[s.chatterId]; if (m?.at && !m.err && (!ne || m.open)) st.s = `${st.s ? st.s + ', ' : ''}message envoyé à ${hmH(m.at)}`; } return st; };
 
 /* ---------- screens de paie : demande écrite dans wallets/dm~<id> (mêmes droits de lecture que les wallets), envoyée par le bot ---------- */
 const DM = {}; // envois de cette session : { id: { cid, key, img, txt, st, err, url, at } }
