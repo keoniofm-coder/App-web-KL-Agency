@@ -10027,16 +10027,17 @@ viewBonus = function () {
 };
 
 /* ================= v89 : le salon Discord privé de chaque chatteur ================= */
-// config/salons (écrit ici) : { map: { chatteur: salon }, late: { on, min, txt, voc }, noVoc: { on, min, txt }, noScr: { on, min, txt } } · config/salonsState (écrit par le bot) :
-// { guild, list: { salon: { n nom, p catégorie, u membres, ok le bot peut y écrire } }, late: { "<jour>_<shift>": { chatteur: { at, v, err } } }, noVoc: idem, noScr: idem + open tant qu'il n'a pas repartagé }
+// config/salons (écrit ici) : { map: { chatteur: salon }, late: { on, min, txt, voc }, noVoc: { on, min, txt }, noScr et outVoc : idem } · config/salonsState (écrit par le bot) :
+// { guild, list: { salon: { n nom, p catégorie, u membres, ok le bot peut y écrire } }, late: { "<jour>_<shift>": { chatteur: { at, v, err } } }, noVoc: idem, noScr et outVoc : idem + open tant que ça dure }
 const SAL_LATE = { on: true, min: 1, txt: 'Salut @chatteur, t\'es où ? Pas de soucis ?', voc: 'Salut @chatteur, t\'es bien en vocal mais pense à faire ton Clock In 👍' };
 const SAL_NOVOC = { on: true, min: 2, txt: 'Salut @chatteur, t\'as clock in mais t\'es pas là, pourquoi ?' };
 const SAL_NOSCR = { on: true, min: 3, txt: '@chatteur Oublie pas le partage d\'écran stp' };
-const SAL_I = { hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>', img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.7" cy="10" r="1.6"/><path d="M4 17.5l5-4.6 3.4 3 3.6-4 4.6 4.8"/></svg>', send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5M21 3l-6.6 18-3.9-7.5L3 9.6z"/></svg>' };
+const SAL_OUTVOC = { on: true, min: 1, txt: '@chatteur Reviens en voc stp' };
+const SAL_I = { out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5"/></svg>', hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>', img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.7" cy="10" r="1.6"/><path d="M4 17.5l5-4.6 3.4 3 3.6-4 4.6 4.8"/></svg>', send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5M21 3l-6.6 18-3.9-7.5L3 9.6z"/></svg>' };
 const salList = () => S.salSt?.list || {}, salOf = cid => S.salons?.map?.[cid] || '', salN = id => salList()[id] ? '#' + salList()[id].n : 'salon supprimé';
 const salUrl = id => S.salSt?.guild && id ? `https://discord.com/channels/${S.salSt.guild}/${id}` : '';
 const salCfg = (k, def) => ({ ...def, ...Object.fromEntries(Object.entries(S.salons?.[k] || {}).filter(([, v]) => v !== '' && v != null)) });
-const salLate = () => salCfg('late', SAL_LATE), salNoVoc = () => salCfg('noVoc', SAL_NOVOC), salNoScr = () => salCfg('noScr', SAL_NOSCR);
+const salLate = () => salCfg('late', SAL_LATE), salNoVoc = () => salCfg('noVoc', SAL_NOVOC), salNoScr = () => salCfg('noScr', SAL_NOSCR), salOutVoc = () => salCfg('outVoc', SAL_OUTVOC);
 const salW = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 // salon trouvé pour un chatteur pas encore relié : son compte Discord y est ajouté (et aucun autre chatteur), sinon le même nom
 function salFound() {
@@ -10063,9 +10064,9 @@ const salOpts = (cid, cur) => {
   return `<option value="">Choisir son salon</option>${cur && !salList()[cur] ? `<option value="${esc(cur)}" selected>Salon supprimé sur Discord</option>` : ''}${Object.keys(g).sort((a, b) => a.localeCompare(b, 'fr')).map(p => `<optgroup label="${esc(p)}">${g[p].sort((a, b) => a[1].n.localeCompare(b[1].n, 'fr')).map(([id, s]) => `<option value="${esc(id)}" ${id === cur ? 'selected' : ''}>#${esc(s.n)}${own[id] && own[id] !== cid ? ` (déjà ${esc(cName(own[id]))})` : ''}</option>`).join('')}</optgroup>`).join('')}`;
 };
 function salCard() {
-  const hint = 'Le salon privé de chaque chatteur sur Discord. Le bot y envoie le screen de sa paie, et lui écrit s\'il n\'a pas fait son Clock In, s\'il n\'est pas en vocal ou s\'il ne partage pas son écran.';
+  const hint = 'Le salon privé de chaque chatteur sur Discord. Le bot y envoie le screen de sa paie, et lui écrit s\'il n\'a pas fait son Clock In, s\'il n\'est pas en vocal, s\'il en sort ou s\'il ne partage pas son écran.';
   if (!S.salSt) return `<div class="card sal">${secHead('Salons privés', hint)}<div class="empty"><p>La liste des salons arrive dès que la nouvelle version du bot tourne.</p></div></div>`;
-  const cs = activeChatters(), f = salFound(), nf = Object.keys(f).length, ok = cs.filter(c => salOf(c.id)), todo = cs.filter(c => !salOf(c.id)).sort((a, b) => !!f[b.id] - !!f[a.id]), L = salLate(), N = salNoVoc(), E = salNoScr(), w = S.canWrite;
+  const cs = activeChatters(), f = salFound(), nf = Object.keys(f).length, ok = cs.filter(c => salOf(c.id)), todo = cs.filter(c => !salOf(c.id)).sort((a, b) => !!f[b.id] - !!f[a.id]), L = salLate(), N = salNoVoc(), E = salNoScr(), O = salOutVoc(), w = S.canWrite;
   const auto = (k, ic, t, o, txt, off, lab) => `<div class="sal-lt" data-k="${k}"><span class="sal-li" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${o.on ? `${txt} : « ${esc(o.txt)} »` : off}</small></span><button type="button" class="btn sm" data-act="salSet" data-k="${k}" ${w ? '' : 'disabled'}>Modifier</button><button type="button" class="sal-sw" role="switch" aria-checked="${!!o.on}" data-act="salOn" data-k="${k}" aria-label="${lab}" ${w ? '' : 'disabled'}><i></i></button></div>`;
   const tr = c => { const id = salOf(c.id), s = salList()[id], bad = id && (!s ? 'Salon supprimé sur Discord' : !s.ok ? 'Le bot n\'y a pas accès' : '');
     return `<tr class="${id ? '' : 'dc-todo'}"><td><span class="tm-n" data-cf="${c.id}"><span class="av sm" style="background:${chatterColor(c.id)}">${esc(initials(c.name))}</span><span class="dc-who"><b>${esc(c.name)}</b>${c.discordId ? '' : '<small>compte Discord pas relié</small>'}</span></span></td>
@@ -10075,6 +10076,7 @@ function salCard() {
     ${noBot ? `<p class="nm-note sal-w">${IC.link}<span>Le bot n'a pas accès à ${noBot} salon${plS(noBot)} relié${plS(noBot)}. Le plus simple sur Discord : modifie la catégorie de tes salons privés, Permissions, et ajoute le bot avec Voir le salon, Envoyer des messages et Joindre des fichiers.</span></p>` : ''}
     ${auto('late', ICONS.att, 'Pas de Clock In ?', L, `Le bot lui écrit ${num(L.min)} min après le début du shift`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs sans Clock In')}
     ${auto('noVoc', voSvg('v', false), 'Clock In fait, mais pas en vocal ?', N, `Le bot lui écrit après ${num(N.min)} min sans le voir dans le vocal`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs qui ne sont pas en vocal')}
+    ${auto('outVoc', SAL_I.out, 'Il quitte le vocal pendant son shift ?', O, `Le bot lui écrit après ${num(O.min)} min sorti du vocal`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs qui quittent le vocal pendant leur shift')}
     ${auto('noScr', voSvg('e', false), 'En vocal, mais sans partage d\'écran ?', E, `Le bot lui écrit après ${num(E.min)} min sans voir son écran`, 'Le bot n\'écrit rien, l\'option est coupée.', 'Écrire aux chatteurs qui ne partagent pas leur écran')}
     <div class="tbl-wrap"><table class="dc-tbl nm-tbl sal-tbl"><thead><tr><th>Chatteur</th><th>Son salon</th></tr></thead><tbody>
     ${grpRow('sal:todo', 'Pas reliés', todo.length, 2, 'todo')}${nmOpen('sal:todo') ? todo.map(tr).join('') || none('Tous les chatteurs ont leur salon.') : ''}
@@ -10083,12 +10085,14 @@ function salCard() {
 }
 HOOK.act.salOn = el => {
   if (el.dataset.k === 'noVoc') { const on = !salNoVoc().on; return salWrite({ noVoc: { on } }, on ? 'Le bot écrira à ceux qui ne sont pas en vocal' : 'Message « pas en vocal » coupé'); }
+  if (el.dataset.k === 'outVoc') { const on = !salOutVoc().on; return salWrite({ outVoc: { on } }, on ? 'Le bot écrira à ceux qui quittent le vocal' : 'Message « quitte le vocal » coupé'); }
   if (el.dataset.k === 'noScr') { const on = !salNoScr().on; return salWrite({ noScr: { on } }, on ? 'Le bot écrira à ceux qui ne partagent pas leur écran' : 'Message « sans partage d\'écran » coupé'); }
   const on = !salLate().on; salWrite({ late: { on } }, on ? 'Le bot écrira à ceux qui n\'ont pas fait leur Clock In' : 'Message sans Clock In coupé');
 };
-// clock in fait mais pas dans le vocal, ou dans le vocal sans partage d'écran
+// clock in fait mais pas dans le vocal, sorti du vocal, ou dans le vocal sans partage d'écran
 const SAL_SETS = {
   noVoc: { def: SAL_NOVOC, t: 'Clock In fait, mais pas en vocal', l: 'Minutes sans le voir en vocal', h: 'Compté depuis le début du shift, ou depuis son Clock In s\'il arrive après. @chatteur est remplacé par son nom Discord, il reçoit la notification. Une seule fois par shift, jamais pendant une coupure ou un backup.' },
+  outVoc: { def: SAL_OUTVOC, t: 'Il quitte le vocal pendant son shift', l: 'Minutes sorti du vocal', h: 'Seulement s\'il a déjà été vu en vocal pendant ce shift. @chatteur est remplacé par son nom Discord, il reçoit la notification. Un seul message par sortie : s\'il revient puis repart, le bot lui réécrit. Jamais pendant une coupure ou un backup, et il a au moins 2 min pour revenir après.' },
   noScr: { def: SAL_NOSCR, t: 'En vocal, mais sans partage d\'écran', l: 'Minutes sans partage d\'écran', h: 'Compté depuis que son partage s\'est coupé, ou depuis le début du shift s\'il ne l\'a pas lancé. @chatteur est remplacé par son nom Discord, il reçoit la notification. Un seul message par oubli : s\'il repartage puis coupe encore, le bot lui réécrit. Jamais pendant une coupure ou un backup.' },
 };
 function salAutoSet(k) {
@@ -10116,7 +10120,11 @@ const hmTodos88 = hmTodos;
 hmTodos = function () { const l = hmTodos88(); if (!canSee('team') || !S.salSt) return l; const n = Object.keys(salFound()).length; if (n) l.push({ o: 5, c: 'info', t: `${n} salon${plS(n)} privé${plS(n)} à relier`, s: 'Pour envoyer les screens de paie sur Discord', b: 'Relier', act: 'hmGo', data: { t: 'team' } }); return l.sort((a, b) => a.o - b.o); };
 // Accueil : dit quand le bot a écrit à celui qui n'est pas là
 const liveState88 = liveState;
-liveState = function (s, ns) { const st = liveState88(s, ns), nv = st.t === 'Pas dans le vocal', ne = st.t === 'Écran pas partagé'; if (nv || ne || st.t === 'Attendu' || st.t === 'Pas encore là') { const m = S.salSt?.[nv ? 'noVoc' : ne ? 'noScr' : 'late']?.[ns.d + '_' + ns.k]?.[s.chatterId]; if (m?.at && !m.err && (!ne || m.open)) st.s = `${st.s ? st.s + ', ' : ''}message envoyé à ${hmH(m.at)}`; } return st; };
+liveState = function (s, ns) {
+  const st = liveState88(s, ns), of = k => { const m = S.salSt?.[k]?.[ns.d + '_' + ns.k]?.[s.chatterId]; return m?.at && !m.err ? m : null; };
+  const m = st.t === 'Pas dans le vocal' ? [of('outVoc'), of('noVoc')].filter(x => x && x.at >= num(st.v?.t)).sort((a, b) => b.at - a.at)[0] : st.t === 'Écran pas partagé' ? (of('noScr')?.open ? of('noScr') : null) : st.t === 'Attendu' || st.t === 'Pas encore là' ? of('late') : null;
+  if (m) st.s = `${st.s ? st.s + ', ' : ''}message envoyé à ${hmH(m.at)}`; return st;
+};
 
 /* ---------- screens de paie : demande écrite dans wallets/dm~<id> (mêmes droits de lecture que les wallets), envoyée par le bot ---------- */
 const DM = {}; // envois de cette session : { id: { cid, key, img, txt, st, err, url, at } }
